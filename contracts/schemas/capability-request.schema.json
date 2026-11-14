@@ -1,0 +1,15 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://example.invalid/xp-evolver/capability-request.v1.schema.json",
+  "title":"Untrusted request for permission, explicitly NOT a grant",
+  "type":"object","additionalProperties":false,
+  "required":["schema_version","action","target","args_digest","reason","max_bytes"],
+  "properties":{
+    "schema_version":{"const":"evolver.capability-request.v1"},
+    "action":{"type":"string","maxLength":128},
+    "target":{"type":"string","maxLength":1024},
+    "args_digest":{"type":"string","pattern":"^sha256:[0-9a-f]{64}$"},
+    "reason":{"type":"string","maxLength":2000},
+    "max_bytes":{"type":"integer","minimum":0,"maximum":10485760}
+  }
+}

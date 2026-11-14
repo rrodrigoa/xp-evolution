@@ -1,0 +1,15 @@
+[package]
+name = "xp-evolutions-desktop"
+version = "0.1.0"
+description = "Local workbench for XP Evolutions"
+edition = "2021"
+license = "MIT"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+getrandom = "0.4"
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"

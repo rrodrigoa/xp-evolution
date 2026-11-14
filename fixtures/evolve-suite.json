@@ -1,0 +1,7 @@
+{
+  "schema_version": "evolutions.eval-suite.v1",
+  "cases": [
+    {"id": "mixed-case-topic", "inputs": {"first": "LATENCY coverage", "second": "latency stability"}, "expected": "latency"},
+    {"id": "matching-lowercase", "inputs": {"first": "orchid cedar", "second": "cedar birch"}, "expected": "cedar"}
+  ]
+}

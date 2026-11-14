@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="xp-session" content="__SESSION_TOKEN__">
+  <title>XP Evolutions · Coding Workbench</title>
+  <link rel="stylesheet" href="/ui.css">
+  <script type="module" src="/ui.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <header class="brand"><span class="mark" aria-hidden="true">XP</span> Evolutions</header>
+    <div class="project-heading"><h2>Projects</h2><button id="new-project" type="button">New</button></div>
+    <form id="project-form" class="form" hidden>
+      <label for="project-name">Project name</label><input id="project-name" required maxlength="60">
+      <label for="project-root">Full folder path</label><input id="project-root" required maxlength="220" placeholder="D:\dev\xp-textkit">
+      <label class="consent"><input id="root-grant" type="checkbox" required> Allow read-only inspection of this folder</label>
+      <button class="primary">Add project</button>
+    </form>
+    <nav id="projects" aria-label="Projects and conversations"></nav>
+  </aside>
+  <main>
+    <header class="top">
+      <div><p id="context" class="muted"></p><h1 id="title">Coding workbench</h1></div>
+      <div class="actions">
+        <label for="model-select" class="muted">Model:</label>
+        <select id="model-select"></select>
+        <span class="mode" id="connection-mode">Offline</span>
+        <button id="inspect-toggle" type="button" aria-expanded="false" aria-controls="inspect">Inspect</button>
+      </div>
+    </header>
+    <p id="status" class="status" role="status" hidden></p>
+    <div class="layout">
+      <section class="conversation" aria-label="Conversation">
+        <p id="empty" class="empty">Add a project to attach a folder and start a conversation.</p>
+        <div id="messages" aria-live="polite"></div>
+        <form id="note-form" class="form composer" hidden>
+          <label for="note">Local note</label><textarea id="note" rows="3" maxlength="2000" required></textarea>
+          <button class="primary">Save note</button>
+        </form>
+      </section>
+      <section id="inspect" class="inspect" aria-label="Inspect" hidden>
+        <div class="actions"><button id="files-tab" type="button" aria-pressed="true">Files</button><button id="graph-tab" type="button" aria-pressed="false">Synthetic graph</button></div>
+        <section id="file-pane">
+          <h2>Read-only files</h2><p id="root-label" class="muted">Select a project.</p>
+          <button id="parent" type="button" hidden>Up one folder</button>
+          <p id="file-location" class="muted"></p><div id="files"></div>
+          <p id="file-name" class="muted"></p><pre id="file-text" hidden></pre>
+        </section>
+        <section id="graph-pane" hidden>
+          <h2>Offline graph demo</h2><p id="graph-score" class="muted"></p>
+          <div id="graphs"></div>
+        </section>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

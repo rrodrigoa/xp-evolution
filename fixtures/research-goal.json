@@ -1,0 +1,7 @@
+{
+  "schema_version": "evolutions.goal.v1",
+  "goal": "Summarize research notes",
+  "inputs": {
+    "notes": "The pilot used 20 simulated records.\nTwo records needed manual review.\nThe source is a local fixture."
+  }
+}

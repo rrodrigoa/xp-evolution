@@ -1,0 +1,3 @@
+# Contributing
+
+Install `python -m pip install -e '.[dev]'` and run `python -m pytest`, `python -m ruff check .`, `python -m ruff format --check .`, `python -m mypy src/xp_libs_evolver`, and `python tools/validate_blueprint.py`. Read `AGENTS.md` and the security threat model before modifying runtime, model clients, graph structures, generated-tool support or desktop permissions. PRs need deterministic fixtures, negative/abuse cases, trace evidence, compatibility and migration notes. Feature flags default off until their phase gates pass. Do not check in generated tool binaries, local tokens or private artifacts.

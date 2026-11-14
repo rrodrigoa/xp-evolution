@@ -1,0 +1,12 @@
+{
+  "base_digest": "sha256:d8fad86861ef6c87f179927dba702dae4beee594dd9762727165679b5d99bba4",
+  "operations": [
+    {
+      "op": "set_model_profile",
+      "value": {
+        "node_id": "research",
+        "reference": "local-verifier"
+      }
+    }
+  ]
+}

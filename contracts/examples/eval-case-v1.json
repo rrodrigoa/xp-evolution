@@ -1,0 +1,10 @@
+{
+  "id":"research-example-001",
+  "family":"research",
+  "split":"search_train",
+  "input":{"question":"What is the fictional city in reference text?"},
+  "fixture_refs":["sha256:placeholder-fixture"],
+  "oracle":{"type":"exact_match","expected":"Sampleville"},
+  "budgets":{"max_steps":5,"max_tokens":1000,"max_seconds":15,"max_cost_usd":0},
+  "note":"Illustrative synthetic case only; not a sealed held-out evaluation."
+}

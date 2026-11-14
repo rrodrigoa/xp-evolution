@@ -1,0 +1,10 @@
+{
+  "schema_version":"evolver.graph.v1",
+  "id":"research-example","entry":"start",
+  "nodes":[
+    {"id":"start","kind":"goal","inputs":[],"outputs":["task"]},
+    {"id":"research","kind":"agent","inputs":["task"],"outputs":["result"],"model_profile":"local-researcher"},
+    {"id":"finish","kind":"terminal","inputs":["answer"],"outputs":[]}
+  ],
+  "edges":[{"from":"start","out":"task","to":"research","in":"task"},{"from":"research","out":"result","to":"finish","in":"answer"}]
+}

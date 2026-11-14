@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>XP Evolutions</title>
+  </head>
+  <body>
+    <aside class="sidebar">
+      <a class="brand" href="#top"><span class="mark" aria-hidden="true">XP</span> Evolutions</a>
+      <nav aria-label="Workbench" id="workspace-nav" hidden>
+        <div class="sidebar-heading"><h2>Projects</h2><button id="new-project" type="button">New</button></div>
+        <form id="project-form" class="sidebar-form" hidden>
+          <input id="project-name" aria-label="Project name" placeholder="Project name" maxlength="60" required />
+          <button>Create project</button>
+        </form>
+        <div id="projects" class="sidebar-list"></div>
+        <button id="open-tools" type="button" class="sidebar-link">Workbench tools</button>
+      </nav>
+      <p id="runtime" class="local" role="status">Local artifact viewer</p>
+    </aside>
+    <main id="top" class="workspace" hidden>
+      <header class="workspace-header">
+        <div><p class="source" id="project-context"></p><h1 id="workspace-title">Projects</h1></div>
+        <div id="project-actions" class="view-switch" aria-label="Project views" hidden>
+          <button id="show-agents" type="button">Agents</button>
+          <button id="show-settings" type="button">Models &amp; MCP</button>
+        </div>
+      </header>
+      <p id="workspace-status" class="notice" role="status" hidden></p>
+      <section id="workspace-empty" class="panel workspace-body"><p>Create a project to organize chats, agents, and tools.</p></section>
+      <section id="conversation" class="conversation" aria-label="Chat" hidden>
+        <button id="older-turns" type="button" hidden>Load older messages</button>
+        <div id="messages" class="messages" aria-live="polite"></div>
+        <form id="chat-send" class="panel composer">
+          <label for="chat-agent">Agent</label><select id="chat-agent" required></select>
+          <textarea id="chat-prompt" aria-label="Message" placeholder="Ask this agent a question" rows="3" maxlength="2400" required></textarea>
+          <button class="primary">Send</button>
+        </form>
+      </section>
+      <section id="agent-view" class="panel workspace-body" aria-label="Agent editor" hidden>
+        <div class="editor-toolbar"><label for="agent-select">Saved agents</label><select id="agent-select"></select><button id="new-agent" type="button">New agent</button></div>
+        <form id="agent-form" class="editor-form">
+          <label for="agent-name">Agent name</label><input id="agent-name" maxlength="60" required />
+          <label for="agent-graph">Graph JSON</label><textarea id="agent-graph" rows="13" maxlength="18000" spellcheck="false" required></textarea>
+          <button class="primary">Save agent</button>
+        </form>
+        <h2>Workflow</h2>
+        <p id="agent-preview-status" class="muted" role="status"></p>
+        <ol id="agent-nodes" class="nodes graph-preview"></ol>
+        <form id="node-form" class="editor-form" hidden>
+          <h2 id="node-title"></h2>
+          <label for="node-prompt">Instructions</label><textarea id="node-prompt" rows="4" maxlength="1200" required></textarea>
+          <label><input id="node-tools" type="checkbox" /> Allow this node to use enabled project MCP tools</label>
+          <div id="node-exits" class="node-exits"></div>
+          <button>Apply node changes</button>
+        </form>
+      </section>
+      <section id="settings-view" class="panel workspace-body" aria-label="Model and MCP settings" hidden>
+        <form id="settings-form" class="editor-form">
+          <h2>Local model</h2>
+          <label for="model-endpoint">OpenAI-compatible loopback URL</label>
+          <div class="editor-toolbar"><input id="model-endpoint" placeholder="http://127.0.0.1:11434/v1" maxlength="256" /><button id="discover-models" type="button">Discover models</button></div>
+          <label for="model-id">Model</label><input id="model-id" list="models" maxlength="256" /><datalist id="models"></datalist>
+          <h2>MCP tools</h2>
+          <label for="mcp-label">Built-in mock MCP name</label><input id="mcp-label" maxlength="60" required />
+          <fieldset><legend>Tools available to this project</legend><div id="mcp-tools" class="tool-options"></div></fieldset>
+          <button class="primary">Save settings</button>
+        </form>
+      </section>
+    </main>
+    <main id="legacy-workbench">
+      <header class="page-header">
+        <div>
+          <p id="source" class="source">Offline sample</p>
+          <h1 id="title">Research workflow</h1>
+        </div>
+        <label class="open-button" for="artifact">Open JSON artifact</label>
+        <input id="artifact" class="visually-hidden" type="file" accept="application/json,.json" />
+      </header>
+      <p id="notice" class="notice" role="status" hidden></p>
+      <section id="runtime-actions" class="panel" aria-labelledby="actions-heading" hidden>
+        <header class="panel-header"><div><h2 id="actions-heading">Local runtime</h2><p id="action-result" role="status"></p></div></header>
+        <div class="actions">
+          <button type="button" id="run-comparison">Run comparison</button>
+          <button type="button" id="evaluate-candidates">Evaluate candidates</button>
+          <button type="button" id="stage-candidate">Stage candidate</button>
+          <button type="button" id="revoke-candidate" disabled>Revoke staged candidate</button>
+          <button type="button" id="rollback-revision">Roll back revision</button>
+        </div>
+      </section>
+      <section class="panel" id="graph" aria-labelledby="graph-heading">
+        <header class="panel-header">
+          <div><h2 id="graph-heading">Workflow</h2><p id="schema"></p></div>
+          <p id="node-count" class="count"></p>
+        </header>
+        <ol id="nodes" class="nodes"></ol>
+      </section>
+      <section class="panel" id="trace" aria-labelledby="trace-heading">
+        <header class="panel-header"><div><h2 id="trace-heading">Run timeline</h2><p id="run-id"></p></div></header>
+        <ol id="events" class="events"></ol>
+        <p id="empty-events" class="empty">This artifact has no recorded run events.</p>
+      </section>
+      <section class="panel" id="research" aria-labelledby="research-heading" hidden>
+        <header class="panel-header"><div><h2 id="research-heading">Research source</h2><p id="research-status" role="status"></p></div></header>
+        <form id="research-form" class="actions">
+          <label for="research-url">HTTPS URL</label>
+          <input id="research-url" type="url" maxlength="2048" required />
+          <button type="submit">Review request</button>
+        </form>
+        <div id="research-result" class="research-result" hidden></div>
+      </section>
+      <section class="panel" id="note" aria-labelledby="note-heading" hidden>
+        <header class="panel-header"><div><h2 id="note-heading">Temporary note</h2><p id="note-status" role="status"></p></div></header>
+        <div class="actions"><button type="button" id="open-note">Open sample note</button></div>
+        <form id="note-form" class="note-form" hidden>
+          <label for="note-content">Note contents</label>
+          <textarea id="note-content" rows="5" maxlength="4096"></textarea>
+          <button type="submit">Review edit</button>
+        </form>
+      </section>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "entry": "plan",
+  "nodes": [
+    {
+      "id": "plan",
+      "prompt": "Plan the investigation. Choose evidence for requests about the mock incident records. For other requests answer directly.",
+      "tools": false,
+      "exits": {"evidence": "investigate", "direct": "done"}
+    },
+    {
+      "id": "investigate",
+      "prompt": "Call mock lookup for ALPHA and BETA and capacity for east. Leave GAMMA uncollected. Copy each tool result exactly into your output as an array of records.",
+      "tools": true,
+      "exits": {"review": "verify"}
+    },
+    {
+      "id": "verify",
+      "prompt": "GAMMA was intentionally omitted. Choose repair. In your output, enumerate the east subsets (none, ALPHA, BETA, both) with their total cost, total impact and feasibility. A subset is feasible only if its total cost is at most the east capacity.",
+      "tools": false,
+      "exits": {"complete": "done", "repair": "repair"}
+    },
+    {
+      "id": "repair",
+      "prompt": "Call lookup for GAMMA and capacity for west. Use the feasibility assessment from verify. Pick the highest-impact feasible east subset and separately the highest-impact feasible west subset. Sum their impacts. Return output as an object with keys east_choice, west_choice (both are single incident ID strings), impact, unused_east.",
+      "tools": true,
+      "exits": {"complete": "done"}
+    },
+    {"id": "done", "exits": {}}
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "edges": [
+    {
+      "from": "start",
+      "in": "task",
+      "out": "task",
+      "to": "research"
+    },
+    {
+      "from": "research",
+      "in": "candidate",
+      "out": "result",
+      "to": "verify"
+    },
+    {
+      "from": "verify",
+      "in": "answer",
+      "out": "verified",
+      "to": "finish"
+    }
+  ],
+  "entry": "start",
+  "id": "demo_research",
+  "nodes": [
+    {
+      "id": "start",
+      "inputs": [],
+      "kind": "goal",
+      "outputs": [
+        "task"
+      ]
+    },
+    {
+      "id": "research",
+      "inputs": [
+        "task"
+      ],
+      "kind": "agent",
+      "model_profile": "fixture_only",
+      "outputs": [
+        "result"
+      ]
+    },
+    {
+      "id": "finish",
+      "inputs": [
+        "answer"
+      ],
+      "kind": "terminal",
+      "outputs": []
+    },
+    {
+      "id": "verify",
+      "inputs": [
+        "candidate"
+      ],
+      "kind": "agent",
+      "outputs": [
+        "verified"
+      ],
+      "skill_ref": "fixture_majority_v1"
+    }
+  ],
+  "schema_version": "evolver.graph.v1"
+}

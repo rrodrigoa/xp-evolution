@@ -1,0 +1,85 @@
+[build-system]
+requires = ["hatchling>=1.26,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "xp-evolutions"
+version = "0.1.0"
+description = "Contract-first starter for a policy-constrained self-evolving agent built on LangVision"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "XP Evolver contributors"}]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Operating System :: OS Independent",
+]
+dependencies = []
+
+[project.optional-dependencies]
+langvision = ["xp-libs-langvision[runtime]==0.1.0"]
+desktop-build = ["pyinstaller==6.22.3", "mcp==1.30.0"]
+dev = [
+  "pytest>=8,<10",
+  "pytest-cov>=6,<8",
+  "hypothesis>=6,<7",
+  "jsonschema>=4.23,<5",
+  "ruff>=0.9,<1",
+  "mypy>=1.15,<2",
+  "build>=1.2,<2",
+  "twine>=6,<7",
+  "pip-audit>=2.8,<3",
+]
+
+[project.scripts]
+xp-evolver = "xp_libs_evolver.cli:main"
+
+[tool.hatch.build.targets.wheel]
+core-metadata-version = "2.4"
+packages = ["src/xp_libs_evolver"]
+
+[tool.hatch.build.targets.sdist]
+core-metadata-version = "2.4"
+include = ["src/", "tests/", "tools/", "examples/", "evals/", "fixtures/", "contracts/", "docs/", ".agents/", ".github/", "README.md", "START_IN_60_SECONDS.md", "NEXT_TASK.md", "SLICES.json", "CODEX_START_HERE.md", "AGENTS.md", "STATUS.md", "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md", "LICENSE", "pyproject.toml"]
+exclude = ["docs/evidence/*", "*.pyc", "__pycache__/"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101"]
+"tests/*.py" = ["S101"]
+"tools/*.py" = ["S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = [
+  "xp_libs_langvision", "xp_libs_langvision.*", "langchain_core", "langchain_core.*",
+  "langsmith", "pydantic", "httpx", "mcp", "mcp.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+branch = true
+source = ["xp_libs_evolver"]
+
+[tool.coverage.report]
+show_missing = true
+omit = ["*/__main__.py"]

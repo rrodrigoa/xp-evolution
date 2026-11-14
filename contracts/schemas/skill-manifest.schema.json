@@ -1,0 +1,17 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://example.invalid/xp-evolver/skill-manifest.v1.schema.json",
+  "title":"XP Evolver skill provenance manifest (not Agent Skills SKILL.md format)",
+  "type":"object","additionalProperties":false,
+  "required":["schema_version","skill_name","content_digest","trust_tier","source_refs","test_manifest_digest","capability_requests"],
+  "properties":{
+    "schema_version":{"const":"evolver.skill-manifest.v1"},
+    "skill_name":{"type":"string","pattern":"^[a-z0-9]+(-[a-z0-9]+)*$","maxLength":64},
+    "content_digest":{"type":"string","pattern":"^sha256:[0-9a-f]{64}$"},
+    "trust_tier":{"enum":["generated","quarantined","tested","user_approved","revoked"]},
+    "source_refs":{"type":"array","items":{"type":"string","maxLength":1024}},
+    "test_manifest_digest":{"type":"string","pattern":"^sha256:[0-9a-f]{64}$"},
+    "capability_requests":{"type":"array","uniqueItems":true,"items":{"type":"string","maxLength":128}},
+    "expires_at":{"type":["string","null"],"format":"date-time"}
+  }
+}

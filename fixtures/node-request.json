@@ -1,0 +1,5 @@
+{
+  "schema_version": "evolutions.node-request.v1",
+  "node_name": "pilot-page-title",
+  "operation": "extract-html-title"
+}

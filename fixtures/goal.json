@@ -1,0 +1,6 @@
+{
+  "schema_version": "evolutions.skill-request.v1",
+  "skill_name": "research-note-summary",
+  "goal": "Summarize research notes",
+  "source_refs": []
+}

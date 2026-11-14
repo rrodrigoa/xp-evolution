@@ -1,0 +1,9 @@
+{
+  "schema_version": "evolutions.research-fixture.v1",
+  "sources": [
+    {
+      "id": "pilot-report",
+      "html": "<html><head><title>Pilot</title></head><body><h1>Pilot results</h1><p>The pilot used 20 simulated records.</p><script>doNotRun()</script></body></html>"
+    }
+  ]
+}
