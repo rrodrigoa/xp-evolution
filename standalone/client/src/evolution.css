@@ -1,0 +1,30 @@
+.lv-evolution-page{color:#d3dbe6;max-width:1250px;margin:0 auto;padding:22px;display:flex;flex-direction:column;gap:18px;min-height:0;overflow:auto}
+.lv-evo-hero{border-bottom:1px solid #394454;padding-bottom:15px}.lv-evo-hero h2{font-size:25px;margin:8px 0;font-weight:600;letter-spacing:-.025em}.lv-evo-hero p{max-width:850px;color:#92a1b4;line-height:1.55}
+.lv-evo-hero .lv-eyebrow{display:flex;align-items:center;gap:7px;letter-spacing:.11em;color:#b5a1fb;font-size:11px;font-weight:700}
+.lv-evo-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.lv-evo-panel{background:#1d2530;border:1px solid #354356;border-radius:12px;padding:17px;box-shadow:0 6px 18px #0002;min-width:0}
+.lv-evo-panel h3{display:flex;align-items:center;gap:10px;color:#deecff;font-size:15px;margin:0 0 16px}
+.lv-evo-panel h3 svg{color:#b2a3f7}.lv-evo-panel h3 small{font-size:11px;font-weight:400;color:#92a4ba}
+.lv-evo-panel h3 button{margin-left:auto;background:transparent;border:0;color:#adc4dd;cursor:pointer}
+.lv-evo-panel label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#a5b5cb;margin-bottom:12px}
+.lv-evo-panel input,.lv-evo-panel textarea{border:1px solid #47556b;background:#141c26;color:#dce8f9;border-radius:7px;padding:9px 11px;width:100%;box-sizing:border-box}
+.lv-evo-panel button{background:#293951;border:1px solid #4c6584;border-radius:7px;color:#d1e4fc;padding:8px 11px;cursor:pointer;font-size:12px;display:inline-flex;align-items:center;gap:7px}
+.lv-evo-panel button:disabled{opacity:.45;cursor:not-allowed}.lv-evo-toggle{flex-direction:row!important;align-items:center;color:#cad9ed!important}
+.lv-evo-toggle input{width:17px!important;height:17px;accent-color:#9678ed}.lv-ex-note{display:flex;gap:8px;align-items:flex-start;color:#91a3b8;font-size:12px;line-height:1.6;margin:8px 0 16px}
+.lv-ex-warning{color:#e6be7b;font-size:12px;display:flex;gap:8px;align-items:center}.lv-ex-pass{color:#7bd2ad;font-size:12px;display:flex;gap:8px;align-items:center}
+.lv-evo-panel details{border-top:1px solid #3a495c;padding-top:13px}.lv-evo-panel details summary{cursor:pointer;color:#c0b6eb;font-size:12px;margin-bottom:13px}
+.lv-evo-candidate-list,.lv-evo-experiences{display:flex;flex-direction:column;gap:9px;max-height:380px;overflow-y:auto}
+.lv-evo-candidate,.lv-evo-experiences article{border:1px solid #3a495d;padding:10px 12px;border-radius:9px;background:#171e29;font-size:12px}
+.lv-evo-candidate>div,.lv-ex-row{display:flex;align-items:center;gap:7px;color:#bcb1f9}.lv-evo-candidate>div small,.lv-ex-row small{margin-left:auto;color:#8b9aaa}
+.lv-evo-candidate p,.lv-evo-experiences p{color:#a4b4c5;font-size:12px;line-height:1.45}.lv-evo-candidate code{color:#6fc7d6;font-size:10px}
+.lv-evo-experiences blockquote{color:#cad8e7;border-left:2px solid #69baa9;margin:7px 0;padding:5px 10px;font-size:12px}.lv-evo-experiences small{color:#778fa7}
+.lv-evo-search{display:flex;gap:9px;margin-bottom:14px}.lv-evo-search input{flex:1;min-width:80px}.lv-ex-error{display:flex;gap:8px;align-items:center;color:#ef8e93}
+@media(max-width:850px){.lv-evo-grid{grid-template-columns:1fr}.lv-evolution-page{padding:12px}}
+.lv-model-router-models{margin:13px 0}.lv-model-router-row{display:flex;align-items:center;gap:10px;padding:8px;border-bottom:1px solid #3b4b5e;flex-wrap:wrap}.lv-model-router-row strong{font:12px ui-monospace,Consolas,monospace;flex:1;overflow-wrap:anywhere}.lv-model-router-row small{font-size:11px;color:#7fd0af}
+.lv-evolution-chat-mode{display:flex;align-items:center;gap:8px;padding:8px 14px;color:#93a7be;font-size:11px;background:#1b2533;border-bottom:1px solid #35445a;flex-wrap:wrap}
+.lv-evolution-chat-mode button{border:1px solid #43546f;background:transparent;color:#adbed3;font-size:11px;border-radius:6px;padding:3px 9px;cursor:pointer}
+.lv-evolution-chat-mode button[aria-pressed="true"]{background:#332c55;color:#d2bbff;border-color:#7660ad}
+.lv-evolution-chat-mode button:disabled{opacity:.35;cursor:not-allowed}
+.lv-evolution-chat-mode small{margin-left:auto;color:#889cb5}
+
+.lv-evo-panel select{background:#141c26;color:#dce8f9;border:1px solid #47556b;border-radius:7px;padding:9px 11px}

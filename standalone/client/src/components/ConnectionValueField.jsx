@@ -1,7 +1,7 @@
 import { SecretInput } from "./SecretInput.jsx";
 import { settingSource, changeSettingSource } from "../stores/connectionSettingValue.js";
 
-export function ConnectionValueField({ config, name, label, testId, onChange, secret = false, disabled = false, onReveal }) {
+export function ConnectionValueField({ config, name, label, testId, onChange, secret = false, disabled = false, onReveal = undefined }) {
   const mode = settingSource(config, name);
   return <div className="connection-value-field">
     <label>{label} value source<select aria-label={`${label} value source`} data-testid={`${testId}-source`} value={mode} disabled={disabled}

@@ -68,11 +68,11 @@ function validateProfile(profile) {
     throw new Error("Model API base URL must be a valid HTTP or HTTPS URL.");
   }
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-    throw new Error("Ollama base URL must use HTTP or HTTPS and cannot contain credentials.");
+    throw new Error("Model base URL must use HTTP or HTTPS and cannot contain credentials.");
   }
-  if (!profile.model?.trim()) throw new Error("An Ollama model is required.");
+  if (!profile.model?.trim()) throw new Error("A model name or deployment is required.");
   if ((profile.numCtx ?? 16384) > 262144 || (profile.numCtx ?? 16384) < 2048) {
-    throw new Error("Ollama context must be between 2,048 and 262,144 tokens.");
+    throw new Error("Model context must be between 2,048 and 262,144 tokens.");
   }
   const thinkingMode = String(profile.thinkingMode ?? (profile.think ? "on" : "off")).trim().toLowerCase();
   if (!["off", "on", "low", "medium", "high"].includes(thinkingMode)) {
@@ -96,7 +96,7 @@ async function json(response) {
   return payload;
 }
 
-export function createAssistantRouter({ agent, fetchImpl = fetch, serviceBaseUrl }) {
+export function createAssistantRouter({ agent, fetchImpl = fetch, serviceBaseUrl, memory = null }) {
   const router = Router();
   const isRunning=id=>Boolean(agent?.turnControllers?.has(id)||agent?.controllers?.has(id)||agent?.legacyAgent?.controllers?.has(id));
   router.post('/conversations/:conversationId/clear',(request,response)=>{
@@ -109,7 +109,12 @@ export function createAssistantRouter({ agent, fetchImpl = fetch, serviceBaseUrl
     try {
       const {historyType,workspaceId='default',confirm}=request.body;
       if(!['ai','jobs'].includes(historyType)||confirm!==historyType)throw new Error('Confirm which history to clear: ai or jobs.');
-      if(historyType==='ai')return response.json(clearWorkspaceAiHistory(String(workspaceId),isRunning));
+      if(historyType==='ai') {
+         const result = clearWorkspaceAiHistory(String(workspaceId),isRunning);
+         memory?.purgeWorkspace(String(workspaceId));
+         memory?.setSettings(String(workspaceId), { enabled: false });
+         return response.json(result);
+       }
       const result=await json(await fetchImpl(new URL('/api/runs/history/clear',serviceBaseUrl),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({confirm:'jobs'})}));
       response.json({...result,auditCleared:clearWorkspaceJobAudit(String(workspaceId))});
     }catch(error){sendError(response,error);}
@@ -138,7 +143,7 @@ export function createAssistantRouter({ agent, fetchImpl = fetch, serviceBaseUrl
   router.post("/models", async (request, response) => {
     try {
       const { profile, connection } = discoveryConnection(request.body ?? {});
-      const compatible = profile.provider === 'openai-compatible';
+      const compatible = profile.provider === 'openai-compatible' || profile.provider === 'llamacpp';
       const available = await json(await fetchImpl(new URL(compatible ? '/api/ai/openai/models' : "/api/ai/ollama/models", serviceBaseUrl), {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ baseAddress: profile.baseUrl, ...(compatible ? { connection } : {}) }), signal: AbortSignal.timeout(15000)
@@ -184,7 +189,7 @@ export function createAssistantRouter({ agent, fetchImpl = fetch, serviceBaseUrl
     try {
       const profile = getAiProfile(request.params.profileId);
       if (!profile) return response.status(404).json({ error: "Profile was not found." });
-      if (profile.provider === 'openai-compatible') {
+      if (profile.provider === 'openai-compatible' || profile.provider === 'llamacpp') {
         const token = 'chronus_connection_probe';
         const result = await json(await fetchImpl(new URL('/api/ai/chat', serviceBaseUrl), { method: 'POST', headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ baseAddress: profile.baseUrl, connection: modelConnectionForProfile(profile), model: profile.model,

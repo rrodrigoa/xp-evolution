@@ -247,7 +247,12 @@ export async function traceModelRequest(body, execute, metadata = {}) {
       const text = await response.clone().text();
       trace.capture('model-response',{ callId,status:response.status,headers:Object.fromEntries(response.headers),body:text,durationMs:performance.now()-started });
     }
-    endExecutionSpan(spanId,response.ok?'completed':'failed',{durationMs:performance.now()-started,httpStatus:response.status});
+    let statistics={};
+    try{const value=await response.clone().json();statistics={usage:value.usage,finishReason:value.finishReason,contextBudget:value.contextBudget,sampling:value.sampling,
+      toolCallCount:(value.message?.tool_calls??value.message?.toolCalls??[]).length,
+      contentChars:typeof value.message?.content==='string'?value.message.content.length:0,
+      thinkingChars:typeof value.message?.thinking==='string'?value.message.thinking.length:0};}catch{}
+    endExecutionSpan(spanId,response.ok?'completed':'failed',{durationMs:performance.now()-started,httpStatus:response.status,...statistics});
     return response;
   } catch (error) { trace.capture('model-error',{callId,message:error.message,durationMs:performance.now()-started}); endExecutionSpan(spanId,error.name==='AbortError'?'canceled':'failed',{durationMs:performance.now()-started}); throw error; }
 }

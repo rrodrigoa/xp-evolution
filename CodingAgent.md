@@ -1,4 +1,4 @@
-# xp-evolution Coding Agent
+# LangVision Coding Agent
 
 ## Start
 
@@ -13,7 +13,7 @@ OpenAI-compatible profile before running the agent.
 
 1. **Portable definition.** Create an agent in the existing editor, export
    its graph, child workflows, prompts, resources and connection templates
-   as `.xp-evolution.zip`, and reimport it into a clean instance. Require an
+   as `.langvision.zip`, and reimport it into a clean instance. Require an
    exact manifest, bounded reads, a payload digest and atomic inactive draft
    creation. Keep legacy JSON imports; do not package secrets or folder grants.
 2. **Plan and inspect.** Publish an ordered checklist; acquire a local folder
@@ -68,6 +68,6 @@ The first split-graph run exposed inconsistent evidence ID handling; the
 regression now accepts either recorded ID. The subsequent retry could not
 reach implementation: local Ollama returned HTTP 500 while GPT-OSS 120B
 was warming up. Its server log reported a CUDA initialization failure and
-runner exit `0xc0000409`. This is not a xp-evolution timeout. Restore Ollama
+runner exit `0xc0000409`. This is not a LangVision timeout. Restore Ollama
 runner health before rerunning the acceptance gate; the default was not
 changed.

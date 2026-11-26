@@ -1,5 +1,0 @@
-{
-  "schema_version": "evolutions.goal.v1",
-  "goal": "Compare reference sources",
-  "inputs": {"first": "audit coverage", "second": "audit latency"}
-}

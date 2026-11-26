@@ -3,8 +3,7 @@ import JSZip from 'jszip';
 import yauzl from 'yauzl';
 
 export const PACKAGE_LIMIT = 4 * 1024 * 1024;
-const format = 'xp-evolution/agent-zip-v1';
-const acceptedFormats = new Set([format, 'langvision/agent-zip-v1']);
+const format = 'langvision/agent-zip-v1';
 const compatibleVersion = '0.1.0';
 const digest = value => createHash('sha256').update(value).digest('hex');
 const names = new Set(['manifest.json', 'agent.json']);
@@ -71,7 +70,7 @@ export async function decodeAgentZip(buffer) {
   const entries = await readEntries(buffer);
   const manifest = JSON.parse(entries.get('manifest.json').toString('utf8'));
   const agent = entries.get('agent.json');
-  if (!acceptedFormats.has(manifest?.format) || manifest.minimumVersion !== compatibleVersion) throw new Error('Incompatible agent ZIP manifest.');
+  if (manifest?.format !== format || manifest.minimumVersion !== compatibleVersion) throw new Error('Incompatible agent ZIP manifest.');
   if (manifest.sha256 !== digest(agent)) throw new Error('Agent ZIP payload digest does not match.');
   return JSON.parse(agent.toString('utf8'));
 }

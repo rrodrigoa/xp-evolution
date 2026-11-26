@@ -1,17 +1,33 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { homedir } from 'node:os';
 
 const fileLimit = 256 * 1024;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
-const excluded = /^(?:\.git|\.ssh|\.aws|\.env(?:\..*)?|\.(?:xp-evolution|langvision)-.*|node_modules|.*\.(?:pem|key|pfx|p12))$/i;
+const excluded = /^(?:\.git|\.ssh|\.aws|\.env(?:\..*)?|\.langvision-.*|node_modules|.*\.(?:pem|key|pfx|p12))$/i;
 const denied = () => new Error('Grant access to a dedicated workspace in the Coding Workspace tab first.');
 const string = { type: 'string', minLength: 1, maxLength: 512 };
 const schema = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
 
-export function createCodingWorkspace({ image = process.env.XP_EVOLUTION_CODING_IMAGE ?? 'python:3.12-slim', runner = runContainer } = {}) {
+export async function checkPowerShellSource(source, signal) {
+  const shell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  // The generated parser program is constant; script text is data, never executed.
+  const inputParser = Buffer.from("[Console]::OutputEncoding=[Text.Encoding]::UTF8; $e=$null; $t=$null; $s=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::ReadLine())); [void][System.Management.Automation.Language.Parser]::ParseInput($s,[ref]$t,[ref]$e); [Console]::Write((ConvertTo-Json -Compress -InputObject @($e | ForEach-Object { @{ line=$_.Extent.StartLineNumber; column=$_.Extent.StartColumnNumber; message=$_.Message } })))", 'utf16le').toString('base64');
+  return new Promise((resolve, reject) => {
+    const child = execFile(shell, ['-NoProfile', '-NonInteractive', '-EncodedCommand', inputParser], {
+      windowsHide: true, timeout: 8000, maxBuffer: 65536, signal, encoding: 'utf8',
+    }, (error, stdout) => {
+      if (error) { reject(Object.assign(new Error('The Windows PowerShell parser could not run. No file was written.'), { code: 'POWERSHELL_PARSER_UNAVAILABLE' })); return; }
+      try { resolve(JSON.parse(stdout)); } catch (error) { reject(error); }
+    });
+    child.stdin.on('error', () => {});
+    child.stdin.end(Buffer.from(source, 'utf8').toString('base64') + '\n');
+  });
+}
+
+export function createCodingWorkspace({ image = process.env.LANGVISION_CODING_IMAGE ?? 'python:3.12-slim', runner = runContainer } = {}) {
   let grant, expiry;
   function state() {
     if (!grant || Date.now() >= grant.expiresAt) throw denied();
@@ -87,12 +103,12 @@ export function createCodingWorkspace({ image = process.env.XP_EVOLUTION_CODING_
     if (args.operation === 'mkdir') fs.mkdirSync(source);
     if (args.operation === 'rename') fs.renameSync(source, resolve(args.destination, { missing: true }).absolute);
     if (args.operation === 'delete') {
-      const backup = path.join(path.dirname(source), '.xp-evolution-recovery-' + randomUUID());
+      const backup = path.join(path.dirname(source), '.langvision-recovery-' + randomUUID());
       fs.renameSync(source, backup);
       return { operation: args.operation, path: args.path, recoveryName: path.basename(backup) };
     }
     if (args.operation === 'write') {
-      const temporary = path.join(path.dirname(source), '.xp-evolution-write-' + randomUUID());
+      const temporary = path.join(path.dirname(source), '.langvision-write-' + randomUUID());
       try {
         fs.writeFileSync(temporary, args.contents, { flag: 'wx' });
         fs.renameSync(temporary, source);
@@ -104,6 +120,7 @@ export function createCodingWorkspace({ image = process.env.XP_EVOLUTION_CODING_
     const files = [];
     let bytes = 0;
     for (const name of list()) {
+      if (name.split('/').some(part => part.startsWith('.langvision-'))) continue;
       const file = read(name);
       bytes += Buffer.byteLength(file.contents);
       if (files.length >= 100 || bytes > 1024 * 1024) throw new Error('Command snapshot exceeds 100 files or 1 MiB.');
@@ -112,8 +129,11 @@ export function createCodingWorkspace({ image = process.env.XP_EVOLUTION_CODING_
     return files;
   }
   const tools = [
-    { name: 'workspace.list', description: 'List files and identify the host platform where the operator will use the result. The test runner itself is Linux.', risk: 'read', schema: schema({ directory: { type: 'string', maxLength: 512, description: 'Empty or omitted for the granted root.' } }, []), execute: args => ({ files: list(args.directory), targetPlatform: process.platform, runnerPlatform: 'linux' }) },
-    { name: 'workspace.read', description: 'Read one UTF-8 source file in the granted workspace.', risk: 'read', schema: schema({ path: string }), execute: args => read(args.path) },
+    { name: 'workspace.list', description: 'List files and identify the host platform where the operator will use the result. The test runner itself is Linux.', risk: 'read', schema: schema({ directory: { type: 'string', maxLength: 512, description: 'Empty, dot or omitted for the granted root.' }, path:{type:'string',maxLength:512,description:'Alias for directory; workspace-relative only.'} }, []), execute: args => {
+      if(args.path!==undefined&&args.directory!==undefined&&args.path!==args.directory)throw new Error('Use path or directory, not conflicting locations.');
+      return {files:list(args.path??args.directory),targetPlatform:process.platform,runnerPlatform:'linux',...(state().terminal?{terminalProjectRoot:state().root}:{})};
+    } },
+    { name: 'workspace.read', description: 'Read one UTF-8 source file in the granted workspace. A successful tools.call returns result:{path,contents}; read text from receipt.result.contents.', risk: 'read', schema: schema({ path: string }), execute: args => read(args.path) },
     { name: 'workspace.search', description: 'Find literal text in approved workspace source files.', risk: 'read', schema: schema({ text: string }), execute: args => {
       const matches = [];
       for (const file of snapshot()) for (const [index, line] of file.contents.split('\n').entries()) {
@@ -124,11 +144,24 @@ export function createCodingWorkspace({ image = process.env.XP_EVOLUTION_CODING_
     } },
     { name: 'workspace.edit', description: 'Propose an exact edit in the approved workspace. For write, provide complete UTF-8 contents. For rename, provide destination. Delete is recoverable. Parent directories must exist.',
       risk: 'write', schema: schema({ operation: { enum: ['write', 'mkdir', 'rename', 'delete'] }, path: string, destination: string, contents: { type: 'string', maxLength: fileLimit } }, ['operation', 'path']),
+      async preflight(args, context) {
+        if (process.platform !== 'win32' || args.operation !== 'write' || !/\.ps1$/i.test(args.path)) return;
+        inspectEdit(args);
+        const diagnostics = await checkPowerShellSource(args.contents, context.signal);
+        if (diagnostics.length) throw Object.assign(new Error('PowerShell syntax check failed before approval. ' +
+          diagnostics.slice(0, 5).map(item => `Line ${item.line}, column ${item.column}: ${item.message}`).join(' ')), { code: 'POWERSHELL_SYNTAX' });
+      },
       preview: args => ({ summary: args.operation + ' ' + args.path, before: JSON.parse(inspectEdit(args)).source?.hash ? read(args.path).contents : null, after: args.contents ?? null, destination: args.destination ?? null }),
       revision: inspectEdit, execute: edit },
-    { name: 'workspace.run', description: 'Run a non-interactive command in a disposable Linux snapshot. Choose bash for shell commands such as running test files, python for Python source statements, or powershell for PowerShell statements. No terminal input or network is available. Changes are not applied.',
+    { name: 'workspace.run', description: 'Run a non-interactive command in a disposable Linux snapshot rooted at /work. Host drive paths cannot be accessed. PowerShell is not installed in the default image; use the approved Windows terminal for PowerShell on Windows.',
       risk: 'run-control', schema: schema({ shell: { enum: ['bash', 'python', 'powershell'] }, command: { ...string, maxLength: 8192 } }),
       preview: args => ({ summary: 'Run in isolated workspace copy', ...args }),
+      preflight(args) {
+        if (/(?:\b[A-Za-z]:[\\/]|(?:^|\s)\/[a-z](?:\/|\\)Source\b)/i.test(args.command) ||
+            (image === 'python:3.12-slim' && (args.shell === 'powershell' || /\bpwsh(?:\.exe)?\s+-/i.test(args.command)))) {
+          throw Object.assign(new Error('The Linux workspace runner cannot access a Windows host drive or run host PowerShell. Use the approved Windows terminal, or use relative snapshot paths for Linux tests.'), { code: 'RUNNER_PLATFORM_MISMATCH' });
+        }
+      },
       revision: () => JSON.stringify({ grant: state().id, snapshot: digest(JSON.stringify(snapshot())) }),
       execute: (args, context, call) => {
         const current = state();
@@ -146,7 +179,7 @@ export function createCodingWorkspace({ image = process.env.XP_EVOLUTION_CODING_
   }
   return {
     tools,
-    grant(root, write) {
+    grant(root, write, terminal = false, workspaceId = 'default') {
       if (typeof root !== 'string' || !path.isAbsolute(root) || (process.platform === 'win32' && !/^[a-z]:[\\/]/i.test(root))) throw new Error('Enter an existing local absolute folder path.');
       const canonical = fs.realpathSync.native(root);
       const stat = fs.lstatSync(canonical);
@@ -154,15 +187,21 @@ export function createCodingWorkspace({ image = process.env.XP_EVOLUTION_CODING_
           canonical.toLowerCase() === fs.realpathSync.native(homedir()).toLowerCase() ||
           canonical.split(path.sep).some(part => excluded.test(part))) throw new Error('Choose a dedicated project folder, not a home, drive root, or sensitive directory.');
       this.revoke();
-      grant = { root: canonical, write: write === true, expiresAt: Date.now() + 60 * 60 * 1000, id: randomUUID(), dev: stat.dev, ino: stat.ino, controller: new AbortController() };
+      if (typeof workspaceId !== 'string' || !/^(default|project-[0-9a-f-]{36})$/.test(workspaceId)) throw new Error('Invalid project ID for coding grant.');
+      grant = { workspaceId, root: canonical, write: write === true, terminal: terminal === true && process.platform === 'win32', expiresAt: Date.now() + 60 * 60 * 1000, id: randomUUID(), dev: stat.dev, ino: stat.ino, controller: new AbortController() };
       expiry = setTimeout(() => this.revoke(), 60 * 60 * 1000);
       expiry.unref();
       return this.status();
     },
     revoke() { clearTimeout(expiry); grant?.controller.abort(); grant = undefined; },
+    terminalGrant() {
+      const current = state();
+      if (!current.terminal) throw denied();
+      return { root: current.root, workspaceId: current.workspaceId, id: current.id, signal: current.controller.signal };
+    },
     status() {
       if (!grant || Date.now() >= grant.expiresAt) return { granted: false };
-      return { granted: true, root: grant.root, write: grant.write, expiresAt: grant.expiresAt };
+      return { granted: true, workspaceId: grant.workspaceId, root: grant.root, write: grant.write, terminal: grant.terminal, expiresAt: grant.expiresAt };
     }
   };
 }
@@ -181,7 +220,7 @@ sys.exit(subprocess.call(shells[job["shell"]] + [job["command"]], stdin=subproce
 export async function runContainer({ shell, command, files, image, signal, timeoutMs = 20000 }) {
   signal?.throwIfAborted();
   if (!/^[a-zA-Z0-9][a-zA-Z0-9./_:@-]*$/.test(image)) throw new Error('Invalid runner image.');
-  const name = 'xp-evolution-run-' + randomUUID();
+  const name = 'langvision-run-' + randomUUID();
   const args = ['run', '--pull=never', '--rm', '-i', '--name', name, '--network=none', '--read-only',
     '--cap-drop=ALL', '--security-opt=no-new-privileges', '--pids-limit=64', '--memory=256m', '--cpus=1',
     '--user=65534:65534', '--tmpfs', '/work:rw,nosuid,nodev,noexec,mode=1777,size=32m', '--workdir', '/work',

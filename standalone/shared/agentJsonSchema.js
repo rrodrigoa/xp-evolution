@@ -12,6 +12,11 @@ export function validateAgentSchema(schema, value, schemaOnly = false) {
       if (compiled.size > 64) { const oldest = compiled.keys().next().value; ajv.removeSchema(compiled.get(oldest).schema); compiled.delete(oldest); }
     }
     if (schemaOnly || validate(value)) return [];
-    return validate.errors.slice(0, 20).map(error => `${error.instancePath || 'response'} ${error.message}`);
+    return validate.errors.slice(0, 20).map(error => {
+      const detail = error.keyword === 'additionalProperties' ? ` (${JSON.stringify(error.params.additionalProperty)})`
+        : error.keyword === 'required' ? ` (${JSON.stringify(error.params.missingProperty)})`
+        : error.keyword === 'enum' ? `; allowed: ${JSON.stringify(error.params.allowedValues)}` : '';
+      return `${error.instancePath || 'response'} ${error.message}${detail}`;
+    });
   } catch (error) { return [`Invalid response schema: ${error.message}`]; }
 }

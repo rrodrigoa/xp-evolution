@@ -1,0 +1,1 @@
+export const TETRIS_PROMPT='Design a python tetris game that I can play from the command line. Look into what pieces a tetris use what commands a user can make and how fast the dropping of the pieces have to happen. I want a very nice looking text mode tetris game. Develop the game and testing.';

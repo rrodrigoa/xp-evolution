@@ -2,7 +2,7 @@ const minute = 60_000;
 
 export function modelTimeoutMs(profile, env = process.env) {
   return profile?.timeoutMs ?? (profile?.provider === 'openai-compatible'
-    ? 2 * minute : configuredMinutes(env.XP_EVOLUTION_OLLAMA_TIMEOUT_MINUTES, 15));
+    ? 2 * minute : configuredMinutes(env.LANGVISION_OLLAMA_TIMEOUT_MINUTES, 15));
 }
 
 export function configuredMinutes(value, fallback) {

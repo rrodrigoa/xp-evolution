@@ -1,8 +1,0 @@
-{
-  "schema_version": "evolutions.eval-suite.v1",
-  "cases": [
-    {"id": "shared-topic", "inputs": {"first": "coverage latency", "second": "latency stability"}, "expected": "latency"},
-    {"id": "empty-overlap", "inputs": {"first": "orchid", "second": "cedar"}, "expected": ""},
-    {"id": "repeated-tokens", "inputs": {"first": "beta alpha beta", "second": "alpha beta"}, "expected": "alpha beta"}
-  ]
-}

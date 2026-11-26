@@ -1,0 +1,145 @@
+{
+  "at": "2026-11-24T17:48:40.978Z",
+  "checks": [
+    {
+      "id": "langvision-default-plan",
+      "result": {
+        "id": "langvision-default-plan",
+        "displayName": "Default",
+        "baseUrl": "http://127.0.0.1:18781/v1",
+        "model": "inkling-2-mini",
+        "timeoutMs": 900000,
+        "maxConcurrency": 1,
+        "numCtx": 16384,
+        "temperature": 0,
+        "seed": 42,
+        "think": false,
+        "thinkingMode": "off",
+        "keepAlive": "30m",
+        "expectedDigest": null,
+        "capability": {
+          "connected": true,
+          "toolCapable": true,
+          "acceptanceReady": true,
+          "testedAt": "2026-11-24T17:49:02.194Z"
+        },
+        "createdAt": "2026-11-24T17:31:43.072Z",
+        "updatedAt": "2026-11-24T17:49:02.195Z",
+        "provider": "llamacpp",
+        "baseUrlSource": "value",
+        "baseUrlEnvironmentVariable": "",
+        "authMode": "none",
+        "apiKeySource": "value",
+        "apiKeyEnvironmentVariable": "",
+        "tokenLimitParameter": "max_tokens",
+        "sendSampling": true,
+        "reasoningEffort": "",
+        "credentialReference": null
+      }
+    },
+    {
+      "id": "langvision-default-code",
+      "result": {
+        "id": "langvision-default-code",
+        "displayName": "Coding",
+        "baseUrl": "http://127.0.0.1:18781/v1",
+        "model": "inkling-2-mini",
+        "timeoutMs": 900000,
+        "maxConcurrency": 1,
+        "numCtx": 16384,
+        "temperature": 0,
+        "seed": 42,
+        "think": false,
+        "thinkingMode": "off",
+        "keepAlive": "30m",
+        "expectedDigest": null,
+        "capability": {
+          "connected": true,
+          "toolCapable": true,
+          "acceptanceReady": true,
+          "testedAt": "2026-11-24T17:49:04.466Z"
+        },
+        "createdAt": "2026-11-24T17:31:43.073Z",
+        "updatedAt": "2026-11-24T17:49:04.467Z",
+        "provider": "llamacpp",
+        "baseUrlSource": "value",
+        "baseUrlEnvironmentVariable": "",
+        "authMode": "none",
+        "apiKeySource": "value",
+        "apiKeyEnvironmentVariable": "",
+        "tokenLimitParameter": "max_tokens",
+        "sendSampling": true,
+        "reasoningEffort": "",
+        "credentialReference": null
+      }
+    }
+  ],
+  "runtime": {
+    "managed": true,
+    "state": "running-or-starting",
+    "pid": 29232,
+    "startedAt": "2026-11-24T17:46:44.394Z",
+    "config": {
+      "mode": "single",
+      "modelsDir": "",
+      "memoryMarginMiB": 1024,
+      "port": 18781,
+      "context": 8192,
+      "parallel": 1,
+      "gpuLayers": 999,
+      "batch": 512,
+      "microBatch": 128,
+      "flashAttention": "auto",
+      "cacheTypeK": "f16",
+      "cacheTypeV": "f16",
+      "threads": 8,
+      "alias": "inkling-2-mini",
+      "modelPath": "C:\\Users\\rrodr\\Downloads\\Canvas2\\Inkling-2-Mini-UD-Q4_K_XL.gguf"
+    },
+    "lastExit": null,
+    "lastError": null,
+    "logs": [
+      "0.01.818.146 I srv  llama_server: initializing ...",
+      "0.01.818.157 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)",
+      "0.01.818.402 I srv  init_listene: The UI is disabled",
+      "0.01.818.409 I srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable",
+      "0.01.818.545 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)",
+      "0.01.822.191 I srv    load_model: loading model 'C:\\Users\\rrodr\\Downloads\\Canvas2\\Inkling-2-Mini-UD-Q4_K_XL.gguf'",
+      "0.02.515.873 W load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect",
+      "0.19.588.836 I cmn          init: llama threadpool init, n_threads = 8",
+      "0.21.238.407 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'",
+      "0.21.266.705 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)",
+      "0.21.267.194 I srv  server_run_i: model loaded",
+      "0.21.267.867 I srv  server_on_li: listening on http://127.0.0.1:18781"
+    ],
+    "endpoint": "http://127.0.0.1:18781/v1",
+    "defaults": {
+      "mode": "single",
+      "modelPath": "C:\\Users\\rrodr\\Downloads\\Canvas2\\Inkling-2-Mini-UD-Q4_K_XL.gguf",
+      "alias": "inkling-2-mini",
+      "port": 18781,
+      "context": 8192,
+      "parallel": 1,
+      "gpuLayers": 999,
+      "batch": 512,
+      "microBatch": 128,
+      "flashAttention": "auto",
+      "cacheTypeK": "f16",
+      "cacheTypeV": "f16",
+      "threads": 8
+    },
+    "health": {
+      "state": "ready",
+      "httpStatus": 200
+    },
+    "gpus": [
+      {
+        "id": 0,
+        "name": "NVIDIA GeForce RTX 5090 Laptop GPU",
+        "totalMiB": 24463,
+        "usedMiB": 17614,
+        "freeMiB": 6524
+      }
+    ]
+  }
+}

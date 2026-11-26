@@ -6,8 +6,11 @@ import { createHash } from "node:crypto";
 import Database from "better-sqlite3";
 import { starterPrimitiveAgent } from '../shared/primitiveAgentStarter.js';
 import { modelTimeoutMs } from './assistantDeadlines.js';
-import { addCodeChangePlanner, codingAgent } from '../shared/codingAgent.js';
+import { addApproachPlanning, addCodeChangePlanner, addTerminalCodingTools, addTerminalVerification, codingAgent, configureCodingGuidance, migrateInstructionSkills } from '../shared/codingAgent.js';
 import { encryptModelSecret, decryptModelSecret, validateModelConnection } from './modelConnection.js';
+import { ensureTaskPlanTables, listTaskPlanEvents } from './taskPlanLedger.js';
+import { enhanceCodingDefinition } from '../shared/codingQuality.js';
+import { enhanceCodingMemoryDefinition } from '../shared/codingMemoryQuality.js';
 
 let assistantDb = null;
 
@@ -73,7 +76,7 @@ function ensureSchema(db) {
       model TEXT NOT NULL,
       timeout_ms INTEGER NOT NULL DEFAULT 120000,
       max_concurrency INTEGER NOT NULL DEFAULT 1,
-      num_ctx INTEGER NOT NULL DEFAULT 16384,
+      num_ctx INTEGER NOT NULL DEFAULT 32768,
       temperature REAL NOT NULL DEFAULT 0,
       seed INTEGER NOT NULL DEFAULT 42,
       think INTEGER NOT NULL DEFAULT 0,
@@ -341,7 +344,7 @@ export function saveAiProfile(profile) {
   const db = getDb();
   const timestamp = now();
   const profileId = profile.id || id("profile");
-  if (profileId === 'xp-evolution-default-plan') profile = { ...profile, displayName: 'Default' };
+  if (profileId === 'langvision-default-plan') profile = { ...profile, displayName: 'Default' };
   else if (String(profile.displayName ?? '').trim().toLowerCase() === 'default') throw Object.assign(new Error('Default is reserved for the built-in profile.'), { status: 409 });
   const previous = getAiProfile(profileId);
   const connection = validateModelConnection(profile);
@@ -373,8 +376,8 @@ export function saveAiProfile(profile) {
     profile.model,
     modelTimeoutMs(profile),
     profile.maxConcurrency ?? 1,
-    profile.numCtx ?? 16384,
-    profile.temperature ?? 0,
+    profile.numCtx ?? 32768,
+    profile.temperature ?? (connection.provider==='llamacpp'&&profile.model==='inkling-2-mini'?1:0),
     profile.seed ?? 42,
     profile.think ? 1 : 0,
     profile.thinkingMode ?? (profile.think ? "on" : "off"),
@@ -401,7 +404,7 @@ export function modelConnectionForProfile(profile) {
 
 export function deleteAiProfile(profileId) {
   const db = getDb();
-  if (profileId === 'xp-evolution-default-plan') throw Object.assign(new Error('The Default connection cannot be deleted.'), { status: 409 });
+  if (profileId === 'langvision-default-plan') throw Object.assign(new Error('The Default connection cannot be deleted.'), { status: 409 });
   const references = definition => [definition, definition.queryTranslation, definition.executionWorkflow, definition.synthesisWorkflow].some(graph =>
     graph && (graph.profileId === profileId || graph.nodes?.some(node => node.settings?.profileId === profileId)));
   const inUse = db.prepare(`SELECT definition_json FROM ai_workflow_drafts
@@ -556,7 +559,7 @@ export function getAssistantConversationSummary(conversationId) {
   return row ? { conversationId, throughSequence: row.through_sequence, summary: row.summary, updatedAt: row.updated_at } : null;
 }
 
-export function createConversation({ workspaceId, title = "Consilium AI Assitant", surface = "creatio" }) {
+export function createConversation({ workspaceId, title = "New conversation", surface = "creatio" }) {
   const db = getDb();
   const conversationId = id("conversation");
   const timestamp = now();
@@ -624,6 +627,11 @@ function assistantTaskRow(row) {
     successCriteria: parseJson(row.success_criteria_json, []),
     evidencePolicy: row.evidence_policy,
     candidateCapabilities: parseJson(row.candidate_capabilities_json, []),
+    kind: row.task_kind ?? 'general',
+    subtasks: parseJson(row.subtasks_json, []),
+    evidenceReferences: parseJson(row.evidence_references_json, []),
+    planChangeReason: row.plan_reason ?? null,
+    reason: row.error ?? null,
     toolCallIds: getDb().prepare("SELECT tool_call_id FROM ai_task_tool_calls WHERE task_id = ? ORDER BY created_at")
       .all(row.task_id).map(item => item.tool_call_id),
     createdAt: row.created_at,
@@ -636,13 +644,17 @@ export function getAssistantTask(taskId) {
 }
 
 export function getAssistantTurn(turnId) {
-  const row = getDb().prepare("SELECT * FROM ai_turns WHERE turn_id = ?").get(turnId);
+  const db = getDb();
+  ensureTaskPlanTables(db);
+  const row = db.prepare("SELECT * FROM ai_turns WHERE turn_id = ?").get(turnId);
   return row ? {
     id: row.turn_id,
     conversationId: row.conversation_id,
     userMessageId: row.user_message_id,
     originalRequest: row.original_request,
     currentTaskId: row.current_task_id ?? null,
+    currentSubtaskId: row.current_subtask_id ?? null,
+    planEvents: listTaskPlanEvents(db,turnId,300),
     status: row.status,
     tasks: getDb().prepare("SELECT * FROM ai_turn_tasks WHERE turn_id = ? ORDER BY ordinal").all(turnId).map(assistantTaskRow),
     createdAt: row.created_at,
@@ -846,6 +858,11 @@ export function addMessage(conversationId, role, content, surface, payload = nul
     (message_id, conversation_id, sequence, role, content, surface, payload_json, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
     .run(messageId, conversationId, sequence, role, content ?? null, surface ?? null, payload ? JSON.stringify(payload) : null, now());
+  if (role === 'user' && sequence === 1 && typeof content === 'string') {
+    const title = content.replace(/\s+/g, ' ').trim().slice(0, 78) || 'New conversation';
+    db.prepare("UPDATE ai_conversations SET title=?, updated_at=? WHERE conversation_id=? AND title IN ('New conversation','Consilium AI Assitant')")
+      .run(title, now(), conversationId);
+  }
   return listMessages(conversationId).find(message => message.id === messageId);
 }
 
@@ -1191,28 +1208,35 @@ export function activeAssistantWorkflow(workspaceId = 'default') {
   return live?{id:live.workflow_id,version:live.version,definition:JSON.parse(live.definition_json),updatedAt:live.updated_at}:candidate;
 }
 
-export function provisionLocalCodingAgent(env = process.env) {
+export function provisionLocalCodingAgent(env = process.env, { terminal = false } = {}) {
   ensureAgentLifecycle();
   const db = getDb();
   db.transaction(() => {
-    const workflowId = 'xp-evolution-coding-agent';
+    const workflowId = 'langvision-coding-agent';
     const current = db.prepare("SELECT workflow_id FROM ai_system_agents WHERE role='consilium'").get();
-    const seeded = db.prepare("SELECT 1 FROM ai_system_agents WHERE role='coding-profiles-v2'").get();
-    const baseUrl = env.XP_EVOLUTION_OLLAMA_URL || 'http://127.0.0.1:11434';
+    const seeded = db.prepare("SELECT 1 FROM ai_system_agents WHERE role='xp-inkling-profiles-v4'").get();
+    const baseUrl = 'http://127.0.0.1:18781/v1';
     if (!seeded) {
-      const previous = getAiProfile('xp-evolution-default-plan');
-      saveAiProfile({ id: 'xp-evolution-default-plan', displayName: 'Default', baseUrl: previous?.baseUrl || baseUrl,
-        model: env.XP_EVOLUTION_PLANNER_MODEL || 'gpt-oss-120b-32k:latest', thinkingMode: env.XP_EVOLUTION_PLANNER_THINKING || 'medium' });
-      if (!getAiProfile('xp-evolution-default-code') || current?.workflow_id === workflowId) saveAiProfile({
-        id: 'xp-evolution-default-code', displayName: 'Coding', baseUrl,
-        model: env.XP_EVOLUTION_CODER_MODEL || 'hf.co/bartowski/Nanbeige_Nanbeige4.3-33B-GGUF:Q8_0',
+      saveAiProfile({ id: 'langvision-default-plan', displayName: 'Default', baseUrl,
+        model: 'inkling-2-mini', provider: 'llamacpp', numCtx: 32768,temperature:1, thinkingMode: env.LANGVISION_PLANNER_THINKING || 'off' });
+      saveAiProfile({
+        id: 'langvision-default-code', displayName: 'Coding', baseUrl,
+        model: 'inkling-2-mini', provider: 'llamacpp', numCtx: 32768,temperature:1,
       });
-      db.prepare("INSERT INTO ai_system_agents VALUES ('coding-profiles-v2',?)").run(workflowId);
+      db.prepare("INSERT INTO ai_system_agents VALUES ('xp-inkling-profiles-v4',?)").run(workflowId);
+    }
+    if(!db.prepare("SELECT 1 FROM ai_system_agents WHERE role='xp-inkling-sampling-v1'").get()){
+      for(const profileId of ['langvision-default-plan','langvision-default-code']){
+        const profile=getAiProfile(profileId);
+        if(profile?.provider==='llamacpp'&&profile.model==='inkling-2-mini'&&profile.temperature===0)
+          db.prepare('UPDATE ai_profiles SET temperature=1,updated_at=? WHERE profile_id=?').run(now(),profileId);
+      }
+      db.prepare("INSERT INTO ai_system_agents VALUES ('xp-inkling-sampling-v1',?)").run(workflowId);
     }
     const configureProfiles = definition => {
-      definition.profileId = 'xp-evolution-default-plan';
+      definition.profileId = 'langvision-default-plan';
       for (const node of definition.nodes) if (node.handler === 'llm' || (node.handler === 'human' && node.settings.questionMode === 'model')) {
-        node.settings.profileId = ['reason', 'verify'].includes(node.id) ? 'xp-evolution-default-code' : 'xp-evolution-default-plan';
+        node.settings.profileId = ['reason', 'verify'].includes(node.id) ? 'langvision-default-code' : 'langvision-default-plan';
       }
     };
     if (current?.workflow_id === workflowId) {
@@ -1261,15 +1285,81 @@ export function provisionLocalCodingAgent(env = process.env) {
           configureProfiles(editable);
           saveAssistantWorkflowDraft(workflowId, editable, draft.revision);
         }
-        try { deleteAiProfile('xp-evolution-default-inspect'); } catch (error) { if (error.status !== 409) throw error; }
+        try { deleteAiProfile('langvision-default-inspect'); } catch (error) { if (error.status !== 409) throw error; }
+      }
+      if (saved && terminal && !db.prepare("SELECT 1 FROM ai_system_agents WHERE role='coding-terminal-verification-v5'").get()) {
+        const latest = db.prepare('SELECT * FROM ai_workflow_definitions WHERE workflow_id=?').get(workflowId);
+        const definition = JSON.parse(latest.definition_json);
+        if (addTerminalCodingTools(definition) || addTerminalVerification(definition)) {
+          const updated = saveAssistantWorkflow(workflowId, definition, latest.version);
+          db.prepare('UPDATE workspace_ai_workflow_revisions SET version=? WHERE workflow_id=? AND version=?').run(updated.version, workflowId, latest.version);
+        }
+        const draft = db.prepare('SELECT * FROM ai_workflow_drafts WHERE workflow_id=?').get(workflowId);
+        if (draft) {
+          const definition = JSON.parse(draft.definition_json);
+          if (addTerminalCodingTools(definition) || addTerminalVerification(definition)) saveAssistantWorkflowDraft(workflowId, definition, draft.revision);
+        }
+        db.prepare("INSERT INTO ai_system_agents VALUES ('coding-terminal-verification-v5',?)").run(workflowId);
+      }
+      if (saved && !db.prepare("SELECT 1 FROM ai_system_agents WHERE role='coding-guidance-v1'").get()) {
+        const latest = db.prepare('SELECT * FROM ai_workflow_definitions WHERE workflow_id=?').get(workflowId);
+        const definition = JSON.parse(latest.definition_json);
+        if (configureCodingGuidance(definition)) {
+          const updated = saveAssistantWorkflow(workflowId, definition, latest.version);
+          db.prepare('UPDATE workspace_ai_workflow_revisions SET version=? WHERE workflow_id=? AND version=?').run(updated.version, workflowId, latest.version);
+        }
+        const draft = db.prepare('SELECT * FROM ai_workflow_drafts WHERE workflow_id=?').get(workflowId);
+        if (draft) {
+          const editable = JSON.parse(draft.definition_json);
+          if (configureCodingGuidance(editable)) saveAssistantWorkflowDraft(workflowId, editable, draft.revision);
+        }
+        db.prepare("INSERT INTO ai_system_agents VALUES ('coding-guidance-v1',?)").run(workflowId);
+      }
+      if (saved && !db.prepare("SELECT 1 FROM ai_system_agents WHERE role='coding-approach-draft-v1'").get()) {
+        const existingDraft = db.prepare('SELECT 1 FROM ai_workflow_drafts WHERE workflow_id=?').get(workflowId);
+        if (!existingDraft) {
+          const currentDefinition = JSON.parse(db.prepare('SELECT definition_json FROM ai_workflow_definitions WHERE workflow_id=?').get(workflowId).definition_json);
+          if (addApproachPlanning(currentDefinition)) {
+            migrateInstructionSkills(currentDefinition);
+            saveAssistantWorkflowDraft(workflowId, currentDefinition, 0);
+            db.prepare("INSERT INTO ai_system_agents VALUES ('coding-approach-draft-v1',?)").run(workflowId);
+          }
+        }
+      }
+      // Upgrade the system coding graph safely: never mutate a live/pinned revision or
+      // overwrite a user-edited draft. A fresh draft must be validated and activated.
+      if (saved && !db.prepare("SELECT 1 FROM ai_system_agents WHERE role='coding-quality-draft-v1'").get()) {
+        const latest = db.prepare('SELECT * FROM ai_workflow_definitions WHERE workflow_id=?').get(workflowId);
+        const existingDraft = db.prepare('SELECT * FROM ai_workflow_drafts WHERE workflow_id=?').get(workflowId);
+        if (latest && !existingDraft) {
+          const editable = JSON.parse(latest.definition_json);
+          if (enhanceCodingDefinition(editable)) saveAssistantWorkflowDraft(workflowId, editable, 0);
+        }
+        db.prepare("INSERT INTO ai_system_agents VALUES ('coding-quality-draft-v1',?)").run(workflowId);
+      }
+      // Existing saved system agents receive an operator-controlled draft only.
+      // Never rewrite an activated revision or overwrite a user-edited draft.
+      if (saved && !db.prepare("SELECT 1 FROM ai_system_agents WHERE role='coding-memory-draft-v1'").get()) {
+        const latest = db.prepare('SELECT * FROM ai_workflow_definitions WHERE workflow_id=?').get(workflowId);
+        const existingDraft = db.prepare('SELECT 1 FROM ai_workflow_drafts WHERE workflow_id=?').get(workflowId);
+        if (latest && !existingDraft) {
+          const candidate = JSON.parse(latest.definition_json);
+          if (enhanceCodingMemoryDefinition(candidate)) saveAssistantWorkflowDraft(workflowId, candidate, 0);
+        }
+        db.prepare("INSERT INTO ai_system_agents VALUES ('coding-memory-draft-v1',?)").run(workflowId);
       }
       return;
     }
     const definition = codingAgent();
+    if (terminal) {
+      addTerminalCodingTools(definition);
+      db.prepare("INSERT OR IGNORE INTO ai_system_agents VALUES ('coding-terminal-verification-v5',?)").run(workflowId);
+    }
     configureProfiles(definition);
     if (!db.prepare('SELECT 1 FROM ai_workflow_definitions WHERE workflow_id=?').get(workflowId)) saveAssistantWorkflow(workflowId, definition, 0);
     db.prepare("UPDATE ai_system_agents SET workflow_id=? WHERE role='consilium'").run(workflowId);
     db.prepare('INSERT OR IGNORE INTO ai_system_agents VALUES (?,?)').run('coding-research-v1', workflowId);
+    db.prepare("INSERT OR IGNORE INTO ai_system_agents VALUES ('coding-approach-draft-v1',?)").run(workflowId);
     for (const table of ['workspace_ai_workflows', 'workspace_ai_workflow_revisions']) {
       db.prepare(`DELETE FROM ${table} WHERE workspace_id='default' AND workflow_id=?`).run('consilium-primitive');
     }

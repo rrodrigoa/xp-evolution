@@ -5,6 +5,7 @@ import { executionAttempts,attemptHandoffs } from '../../../../shared/agentInspe
 import { DebugPayload } from './AgentDebugExecution.jsx';
 import { WorkflowExecutionTree } from './WorkflowExecutionTree.jsx';
 import { JsonInspector } from './JsonInspector.jsx';
+import { SkillExecutionEvidence } from './SkillLibraryPanel.jsx';
 import { AgentExecutionGraph,workflowKey } from './AgentExecutionGraph.jsx';
 import { AgentWaterfall } from './AgentWaterfall.jsx';
 
@@ -84,6 +85,7 @@ export function AgentExecutionTrace({workspaceId,actionId,onSelectTool=()=>{},in
   const [trace,setTrace]=useState(null),[after,setAfter]=useState(0),[selected,setSelected]=useState(null),[refresh,setRefresh]=useState(0),[error,setError]=useState(''),[loading,setLoading]=useState(false);
   const [graphView,setGraphView]=useState('assistant'),[edge,setEdge]=useState(null);
   const [artifactRevision,setArtifactRevision]=useState(0);
+  const [focus,setFocus]=useState('trajectory');
   useEffect(()=>{setTrace(null);setAfter(0);setSelected(null);},[workspaceId,actionId]);
   useEffect(()=>{if(!initialSelection?.attemptId)setGraphView(trace?.execution?.executionKind==='query-translation'?'queryTranslation':'assistant');},[trace?.executionId]);
   useEffect(()=>{
@@ -104,32 +106,49 @@ export function AgentExecutionTrace({workspaceId,actionId,onSelectTool=()=>{},in
   const visible=trace?.actionId===actionId?trace:null;
   if(!visible)return error?<p role="status">{error}</p>:<ActivityIndicator label="Loading execution"/>;
   const attempts=executionAttempts(visible.events),attempt=selected?.attempt??null;
-  const selectAttempt=(item,items)=>{setSelected({attempt:item,attempts:items});setGraphView(workflowKey(item.metadata.subgraph??item.metadata.workflowId));setEdge(null);};
-  return <section className="ai-execution-trace" data-testid="ai-execution-trace" data-execution-id={visible.executionId}>
-    <h4>Turn execution {loading&&<ActivityIndicator label="Updating execution"/>}</h4>
-    <p>{visible.workflow?`${visible.workflow.definition.name} / v${visible.workflow.version}`:'Pinned definition unavailable'} / {visible.execution?.status??visible.status}</p>
-    <ExecutionStorage workspaceId={workspaceId} executionId={visible.executionId??actionId} refresh={refresh} onClear={()=>{setArtifactRevision(value=>value+1);setRefresh(value=>value+1);}}/>
-    {visible.workflow&&<>
-      {!editorMode?<button className="ghost-button" data-testid="ai-open-execution-editor" onClick={()=>window.dispatchEvent(new CustomEvent('consilium-inspect-execution',{detail:{actionId:visible.executionId??actionId,attemptId:attempt?.attemptId}}))}>Open in Agent Editor</button>:<button className="ghost-button" data-testid="ai-clone-execution" onClick={()=>onClone?.(visible.workflow,attempt)}>Clone pinned revision and edit</button>}
-      <AgentExecutionGraph bundle={visible.workflow.definition} attempt={attempt} attempts={[...new Map([...attempts,...(selected?.attempts??[])].map(item=>[item.attemptId,item])).values()]} onSelect={selectAttempt} view={graphView} onView={next=>{setGraphView(next);setSelected(null);setEdge(null);}} onEdge={setEdge}/>
-      {edge&&<details open data-testid="ai-edge-inspection"><summary>Transition {edge.edge.source} → {edge.edge.target}</summary><JsonInspector value={edge.edge}/>{edge.attempts.map(item=><button key={item.attemptId} onClick={()=>selectAttempt(item,attempts)}>Inspect executed handoff / {item.startedAt}</button>)}{!edge.attempts.length&&<p>No matching attempt is loaded. Browse the workflow execution tree to load its invocation.</p>}</details>}
-    </>}
-    <AgentWaterfall workspaceId={workspaceId} executionId={visible.executionId??actionId} status={visible.execution?.status??visible.status} revision={artifactRevision} selectedAttemptId={attempt?.attemptId} onSelectAttempt={id=>{
-      const loaded=attempts.find(item=>item.attemptId===id);if(loaded){selectAttempt(loaded,attempts);return;}
-      agentDesignRequest(`/executions/${encodeURIComponent(visible.executionId??actionId)}/attempts/${encodeURIComponent(id)}?workspaceId=${encodeURIComponent(workspaceId)}`).then(value=>selectAttempt(value.attempt,attempts)).catch(error=>setError(error.message));
-    }}/>
-    <details><summary>User input and assistant output ({visible.messages.length})</summary>{visible.messages.map(message=><section key={message.id} data-testid="ai-trace-message"><strong>{message.role}</strong><pre>{message.content}</pre></section>)}</details>
-    <details open><summary>Extracted objectives ({visible.tasks.length})</summary><ol>{visible.tasks.map(task=><li key={task.id}>{task.title} / <strong>{task.status}</strong></li>)}</ol><details><summary>Objective state / JSON</summary><div data-testid="ai-extracted-objectives"><JsonInspector value={visible.tasks.map(task=>({id:task.id,action:task.title,status:task.status,dependencies:task.dependencies,successCriteria:task.successCriteria}))}/></div></details></details>
-    <div data-testid="ai-debug-execution"><h4>Actual steps, in execution order</h4>
-      <WorkflowExecutionTree workspaceId={workspaceId} executionId={visible.executionId??actionId} invocationId={invocationId} selected={attempt?.attemptId} onSelect={selectAttempt}/>
-      <details><summary>Chronological page / legacy attempts</summary><ol className="ai-trace-timeline" data-testid="ai-execution-attempts">{attempts.map((item,index)=><li key={item.attemptId} data-node-id={item.metadata.nodeId} data-attempt-id={item.attemptId}>
-        <button className="ghost-button" data-testid="ai-chronological-attempt" data-node-id={item.metadata.nodeId} data-node-execution-id={item.attemptId} aria-pressed={attempt?.attemptId===item.attemptId} onClick={()=>selectAttempt(item,attempts)}>{index+1}. {item.title} / {item.status}</button>
-        <small>{item.metadata.subgraph??'Conversation'}{item.metadata.objectiveId?` / objective ${item.metadata.objectiveId}`:''} / {item.startedAt}</small>
-        {item.metadata.transition&&<p data-testid="ai-trace-transition"><code>{item.metadata.nodeId}</code> → <strong>{item.metadata.transition}</strong> → <code>{item.metadata.nextNodeId??'End'}</code></p>}
-      </li>)}</ol></details>
-      {attempt&&<AttemptInspector key={`${attempt.attemptId}:${artifactRevision}`} workspaceId={workspaceId} executionId={visible.executionId??actionId} attempt={attempt} attempts={selected.attempts} tools={visible.tools} onSelectTool={onSelectTool} onSelectAttempt={selectAttempt} traceRefresh={refresh}/>}
+  const selectAttempt=(item,items)=>{setFocus('trajectory');setSelected({attempt:item,attempts:items});setGraphView(workflowKey(item.metadata.subgraph??item.metadata.workflowId));setEdge(null);};
+  const status = visible.execution?.status ?? visible.status;
+  const failed = attempts.filter(item => ['failed', 'blocked'].includes(item.status)).length;
+  const started = attempts.map(item => Date.parse(item.startedAt)).filter(Number.isFinite);
+  const completed = attempts.map(item => Date.parse(item.endedAt)).filter(Number.isFinite);
+  const elapsed = started.length ? Math.max(0, (completed.length ? Math.max(...completed) : Date.now()) - Math.min(...started)) : null;
+  return <section className="ai-execution-trace lv-trace" data-testid="ai-execution-trace" data-execution-id={visible.executionId}>
+    <div className="lv-trace-header"><div className="lv-trace-heading"><strong>{visible.workflow?.definition?.name ?? 'Agent execution'}</strong><small>Run {visible.executionId ?? actionId} · Revision {visible.workflow?.version ?? 'unavailable'} · {status}{loading ? ' · updating' : ''}</small></div>
+      <div className="lv-trace-stats"><div className="lv-trace-stat"><strong>{attempts.length}</strong><span>Loaded attempts</span></div><div className="lv-trace-stat"><strong>{failed}</strong><span>Failed attempts</span></div><div className="lv-trace-stat"><strong>{visible.tools?.length ?? 0}</strong><span>Tool calls</span></div><div className="lv-trace-stat"><strong>{elapsed != null ? `${Math.round(elapsed / 1000)}s` : '—'}</strong><span>Elapsed</span></div></div></div>
+    <nav className="lv-trace-tabs" role="tablist" aria-label="Execution inspection views">{[['trajectory','Trajectory'],['graph','Graph replay'],['waterfall','Waterfall'],['context','Context']].map(([key,label]) => <button type="button" role="tab" key={key} aria-selected={focus === key} onClick={() => setFocus(key)}>{label}</button>)}</nav>
+    <div className="lv-trace-pane" role="tabpanel" hidden={focus !== 'trajectory'}><div className="lv-trace-log">
+      <p>Chronological agent objectives and node attempts. Select a step to inspect its saved input, output, tools, and provenance.</p>
+      <details><summary>Conversation trajectory ({visible.messages?.length ?? 0} messages)</summary>{(visible.messages ?? []).map(message => <section key={message.id} data-testid="ai-trace-message"><strong>{message.role}</strong><pre>{message.content}</pre></section>)}</details>
+      <details open><summary>Objective progress ({visible.tasks?.length ?? 0})</summary><ol>{(visible.tasks ?? []).map(task => <li key={task.id}>{task.title} / <strong>{task.status}</strong></li>)}</ol><details><summary>Objective state JSON</summary><div data-testid="ai-extracted-objectives"><JsonInspector value={(visible.tasks ?? []).map(task => ({id:task.id,action:task.title,status:task.status,dependencies:task.dependencies,successCriteria:task.successCriteria}))}/></div></details></details>
+      <div data-testid="ai-debug-execution"><h4>Actual steps, in execution order</h4>
+        {visible.events.some(event => event.kind === 'agent-terminal-session') && <details><summary>Terminal lifecycle</summary><ol>{visible.events.filter(event => event.kind === 'agent-terminal-session').map(event => <li key={event.id}><time>{event.createdAt}</time> · {event.status} · {event.metadata?.reason ?? event.metadata?.shell}{event.metadata?.exit_code != null ? ` · exit ${event.metadata.exit_code}` : ''}</li>)}</ol></details>}
+        <WorkflowExecutionTree workspaceId={workspaceId} executionId={visible.executionId??actionId} invocationId={invocationId} selected={attempt?.attemptId} onSelect={selectAttempt}/>
+        <details><summary>Chronological attempt list</summary><ol className="ai-trace-timeline" data-testid="ai-execution-attempts">{attempts.map((item,index) => <li key={item.attemptId} data-node-id={item.metadata.nodeId} data-attempt-id={item.attemptId}><button className="ghost-button" data-testid="ai-chronological-attempt" data-node-id={item.metadata.nodeId} data-node-execution-id={item.attemptId} aria-pressed={attempt?.attemptId===item.attemptId} onClick={() => selectAttempt(item,attempts)}>{index+1}. {item.title} · {item.status}</button><small>{item.metadata.subgraph ?? 'Conversation'} · {item.startedAt}</small>{item.metadata.transition && <p data-testid="ai-trace-transition"><code>{item.metadata.nodeId}</code> → <strong>{item.metadata.transition}</strong> → <code>{item.metadata.nextNodeId ?? 'End'}</code></p>}</li>)}</ol></details>
+        {attempt && <AttemptInspector key={`${attempt.attemptId}:${artifactRevision}`} workspaceId={workspaceId} executionId={visible.executionId ?? actionId} attempt={attempt} attempts={selected.attempts} tools={visible.tools} onSelectTool={onSelectTool} onSelectAttempt={selectAttempt} traceRefresh={refresh}/>}
+      </div></div></div>
+    <div className="lv-trace-pane" role="tabpanel" hidden={focus !== 'graph'}>
+      {visible.workflow ? <>{!editorMode ? <button type="button" className="ghost-button" data-testid="ai-open-execution-editor" onClick={() => window.dispatchEvent(new CustomEvent('consilium-inspect-execution',{detail:{actionId:visible.executionId ?? actionId,attemptId:attempt?.attemptId}}))}>Open pinned graph in Agent Editor</button> : <button type="button" className="ghost-button" data-testid="ai-clone-execution" onClick={() => onClone?.(visible.workflow,attempt)}>Clone pinned revision and edit</button>}
+      <AgentExecutionGraph bundle={visible.workflow.definition} attempt={attempt} attempts={[...new Map([...attempts,...(selected?.attempts ?? [])].map(item => [item.attemptId,item])).values()]} onSelect={selectAttempt} view={graphView} onView={next => {setGraphView(next);setSelected(null);setEdge(null);}} onEdge={setEdge}/>{edge && <details open data-testid="ai-edge-inspection"><summary>Transition {edge.edge.source} → {edge.edge.target}</summary><JsonInspector value={edge.edge}/>{edge.attempts.map(item => <button key={item.attemptId} onClick={() => selectAttempt(item,attempts)}>Inspect handoff · {item.startedAt}</button>)}</details>}</> : <p>The pinned graph definition was not available in this capture.</p>}
     </div>
-    <div className="ai-design-dialog-actions">{after>0&&<button onClick={()=>{setSelected(null);setAfter(0);}}>First steps</button>}{visible.hasMore&&<button data-testid="ai-trace-next" disabled={loading} onClick={()=>setAfter(visible.nextCursor)}>More steps</button>}</div>
-    {error&&<p role="status">{error}</p>}
+    <div className="lv-trace-pane" role="tabpanel" hidden={focus !== 'waterfall'}>
+      <AgentWaterfall workspaceId={workspaceId} executionId={visible.executionId ?? actionId} status={status} revision={artifactRevision} selectedAttemptId={attempt?.attemptId} onSelectAttempt={id => {
+        const loaded=attempts.find(item=>item.attemptId===id);
+        if(loaded){selectAttempt(loaded,attempts);return;}
+        agentDesignRequest(`/executions/${encodeURIComponent(visible.executionId ?? actionId)}/attempts/${encodeURIComponent(id)}?workspaceId=${encodeURIComponent(workspaceId)}`).then(value=>selectAttempt(value.attempt,attempts)).catch(error=>setError(error.message));
+      }}/>
+    </div>
+    <div className="lv-trace-pane" role="tabpanel" hidden={focus !== 'context'}><div className="lv-memory-trace-panel">
+      <h3>Conversation context provenance</h3><p>References and token estimates only. Retrieved messages are historical evidence, not permissions or proof of current project state.</p>
+      {(visible.events ?? []).filter(event => event.kind === 'agent-memory-context').map(event => <section key={event.id} className="lv-memory-trace-card">
+        <strong>{event.title || 'Context assembled'}</strong><p>{event.summary}</p>
+        <small>Approximate memory tokens: {event.metadata?.usedTokens ?? 0} · {event.metadata?.truncated ? 'Truncated to fit model context' : 'Within memory budget'}</small>
+        <ul>{(event.metadata?.sources ?? []).map((source,i) => <li key={i}><code>{source}</code></li>)}</ul>
+      </section>)}
+      {!(visible.events ?? []).some(event => event.kind === 'agent-memory-context') && <p>No project-memory assembly was recorded for this run.</p>}
+    </div></div>
+    <ExecutionStorage workspaceId={workspaceId} executionId={visible.executionId ?? actionId} refresh={refresh} onClear={() => {setArtifactRevision(value => value+1);setRefresh(value => value+1);}}/>
+    <SkillExecutionEvidence workspaceId={workspaceId} executionId={visible.executionId ?? actionId}/>
+    <div className="ai-design-dialog-actions">{after>0 && <button type="button" onClick={() => {setSelected(null);setAfter(0);}}>First steps</button>}{visible.hasMore && <button type="button" data-testid="ai-trace-next" disabled={loading} onClick={() => setAfter(visible.nextCursor)}>More steps</button>}</div>
+    {error && <p role="status">{error}</p>}
   </section>;
 }

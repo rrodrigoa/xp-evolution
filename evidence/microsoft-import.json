@@ -1,0 +1,1298 @@
+{
+  "dryRun": false,
+  "imported": 214,
+  "skipped": 1,
+  "commit": "d514388467da71774c6012db543d16d512fbdcde",
+  "manifest": [
+    {
+      "path": ".github/plugins/aks-skills/skills/aks-cost-optimization/SKILL.md",
+      "sha256": "084b0a46e2bd0f6414b93caa82a97ff1f020581f3595aaa931c86c44841d0f4d",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/aks-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/aks-skills/skills/aks-gpu-inference/SKILL.md",
+      "sha256": "48dc1239343c12a58e793c3f73bb630aea91b6efd0fcee8f60eb7f094c483025",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/aks-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/aks-skills/skills/aks-known-issues/SKILL.md",
+      "sha256": "85d3db42848f939edd6a5600024b8fd269fa5b4d30e049095e0653e5b5a5a5bf",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/aks-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/aks-skills/skills/aks-network-capture/SKILL.md",
+      "sha256": "d012f854e946346b36880de84d77eac1c1493952eb036712135d06aea7b44a1c",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/aks-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/aks-skills/skills/azure-search-nav/SKILL.md",
+      "sha256": "25aa7dca4e2f40d11d2838526388ebafe028ed0d98990097f438f36316dd9ca3",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/aks-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-advisor/skills/azure-advisor/SKILL.md",
+      "sha256": "cbea8e392bd6a751551be69c8eb8b441abfbe7bf3b5274ade9a796b0ff200478",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-advisor/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-advisor/skills/azure-advisor-actionability/SKILL.md",
+      "sha256": "911f5717bf7341ac129e1184b9b4d034b4614df82bbb965c5c092ccececb09a8",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-advisor/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-advisor/skills/azure-advisor-cost-optimization/SKILL.md",
+      "sha256": "36ed5b5d5a0de090a3236ccd06a03c5649fa631f008cb0486f16b37ab8e330b3",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-advisor/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-cost/skills/cost-analysis/SKILL.md",
+      "sha256": "b9eadb97ace1ddced250879c6bb8cc4f67028d96f907fdeaced845ece8ddf577",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-cost/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-cost/skills/cost-estimation/SKILL.md",
+      "sha256": "90bd898b24fdca9ef0c62dd49fbe1a7dcaa5ada58249e9bdff0b6d2fc8fbc332",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-cost/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-cost/skills/cost-governance/SKILL.md",
+      "sha256": "a92a5d74219c8acf0e28aae40b110e5877396eb1890b8d9705be8631016ce78b",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-cost/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-cost/skills/cost-optimization/SKILL.md",
+      "sha256": "fd2919c8d932443de309b1ff14ce96fc16f612fd08e4c1e8d438bba58b1ed421",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-cost/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-kusto-graph-skills/skills/azure-kusto-graph/SKILL.md",
+      "sha256": "a0bd50d88344552eff07bfae9f63ae8ffd436be85f204d97eb27602b892983a2",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-kusto-graph-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-kusto-graph-skills/skills/azure-kusto-irql/SKILL.md",
+      "sha256": "9a7ea5e82c91f6b3c1d8efd0b37aafe42bd4f796dd4b2b9301986f24d3c15e5f",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-kusto-graph-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-kusto-graph-skills/skills/azure-kusto-irql-graph/SKILL.md",
+      "sha256": "e29fe8a50018d753907606aeb0a7e3b9605525aca255b8f7c71c084dd810f980",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-kusto-graph-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-local-skills/skills/azure-local/SKILL.md",
+      "sha256": "5e727f916e0928dc5bfa4f9c1e28700488854c1fd8858e8022697c8fefe3fd4a",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-local-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-local-skills/skills/azure-local-multi-rack/SKILL.md",
+      "sha256": "dbeff19018744e29085d18fc6a6ab179b578cdaf926c8cbad6bf8eb4377766a8",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-local-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-observability/skills/assess-observability-health/SKILL.md",
+      "sha256": "b0444fa81dbf6ed6e9214edfd6ff424f19bf25e02b0e38596029b08ba59d2d59",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-observability/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-observability/skills/connect-observability/SKILL.md",
+      "sha256": "d6533e581b89f19817e188ca4ad6a9ab1c859e2cddc6bce7b2c2835d17ea4971",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-observability/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-observability/skills/troubleshoot-observability/SKILL.md",
+      "sha256": "eb63741b7d9fc50f3dc69a84c95dfbf2443e43f92367ee19934e268784def386",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-observability/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-observability/skills/verify-observability-fix/SKILL.md",
+      "sha256": "8e788157c907f260abd750ddeeeb0834d989869512dbc022d2fcc4f9c87a8047",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-observability/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-ai-agents-persistent-dotnet/SKILL.md",
+      "sha256": "4206686c873fdadaf8b5b50333d4f80099812817ccd696cb14e3ace1fb85b38d",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-ai-document-intelligence-dotnet/SKILL.md",
+      "sha256": "7ac0f53adef94379a23d6b04442a8a892c57197ce2d054ab3e978c0fb45c3757",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-ai-openai-dotnet/SKILL.md",
+      "sha256": "0cda46514edbe17598be3ebbd3f3857349a81e4e8813dc1362f38dc219eadfcd",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-ai-projects-dotnet/SKILL.md",
+      "sha256": "f8c05ff41da96cfe96e510f6885a5649f5be02ea552fe05b223dfe74fc4eb2e1",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-ai-voicelive-dotnet/SKILL.md",
+      "sha256": "989d410c6354932fdd683658c0aba75636d2cbaffe2dc948dc22f2fc8be6a5d4",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-eventgrid-dotnet/SKILL.md",
+      "sha256": "3ab30a75f75026aacaca1d8ee13d2be1297d74d5d158f5f9cbad1a53f6185207",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-eventhub-dotnet/SKILL.md",
+      "sha256": "041e52cc0954b09cd43a11b9f23571d566006283ad891090b9a798c140946f5c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-identity-dotnet/SKILL.md",
+      "sha256": "423425310b6584048b1f39adfd8d81ab7d397f83615310d9eeeadd2384eafbf2",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-maps-search-dotnet/SKILL.md",
+      "sha256": "9c1a4bd6f84f97df87f05690994d64a449e514a909cb7253e37b494fa1bd9c78",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-mgmt-apicenter-dotnet/SKILL.md",
+      "sha256": "3bbb89db092c207d28121b837822ede9350b22a6a71a8c15580d8e5d68923dca",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-mgmt-apimanagement-dotnet/SKILL.md",
+      "sha256": "f9fed6fb21ca8c8ef23e3772967a0024a7081e4516e65da01b83934fa1879677",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-mgmt-applicationinsights-dotnet/SKILL.md",
+      "sha256": "127bb3d534d135a6b4c5bc164dd130a424502bc6a3787e2db60d0b673a68a5e8",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-mgmt-arizeaiobservabilityeval-dotnet/SKILL.md",
+      "sha256": "88370b6eb6af72fec4b53fe35ece8dc93a64f24154d7e9d90ef9f417a05cd2ce",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-mgmt-botservice-dotnet/SKILL.md",
+      "sha256": "c25e71e4381cb36b31b6d5b24554616643f0baec44bb5374896e72d95af9620e",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-mgmt-fabric-dotnet/SKILL.md",
+      "sha256": "46df0ee66babb04a1bcb153b5ddde0b3d09f068a54859eefda020e5237c5966c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-mgmt-mongodbatlas-dotnet/SKILL.md",
+      "sha256": "9ccbcf1fa33bdcb2c2d8d4a21108daca388b1c0d1bb1669e00754f4800006084",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-mgmt-weightsandbiases-dotnet/SKILL.md",
+      "sha256": "d0195d5c17265427eb81c300253626e75e08a3882e95b06d707d1d40f8cb074a",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-resource-manager-cosmosdb-dotnet/SKILL.md",
+      "sha256": "00c1b46a5a78924b7b4d1e5f509bb5b587adcf6232b28ef6009e0e76524b5451",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-resource-manager-durabletask-dotnet/SKILL.md",
+      "sha256": "91be2214cc258e66cc7faa9ffcba359c00e86d746755114048b4b14e716612a3",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-resource-manager-mysql-dotnet/SKILL.md",
+      "sha256": "846088fa48c311c2718bfa34ddfb8baf7efcc0fd0925c286f4b8de5458b61477",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-resource-manager-playwright-dotnet/SKILL.md",
+      "sha256": "9aa5d42566eaca6ffc0ab7201c5e43459e78f04dfecd28d729bc43d762daf844",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-resource-manager-postgresql-dotnet/SKILL.md",
+      "sha256": "367969fe8e3d8e312d22b73e4f17aaaa1695ad59530af6fb4aeff5569aea321d",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-resource-manager-redis-dotnet/SKILL.md",
+      "sha256": "690d19cce194874fd219f1f17c76070a72bb9dabfa3f7a6c9fc1d6a9220135e4",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-resource-manager-sql-dotnet/SKILL.md",
+      "sha256": "5f4230c5723ad7e4b082a5e7dedcec5778dd49b22f4674d4909e130f63e40d11",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-search-documents-dotnet/SKILL.md",
+      "sha256": "f76ca17d912046b5a1a6105bec17303618809e7c08e3ce74a1206ce3125d0c96",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-security-keyvault-keys-dotnet/SKILL.md",
+      "sha256": "f23274fbcb49b6f70ad87e3d51f024676c5e0fb9ecbbc2dce78307fd4403a240",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/azure-servicebus-dotnet/SKILL.md",
+      "sha256": "7c2fc6790c935cbedfa4ac2976858fdd35661bd02c7c3b14f1fac163abebb905",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/m365-agents-dotnet/SKILL.md",
+      "sha256": "340e6df64352c3702ad5852718a06a5f96e88f95ee9dec82d9c353d79bbe80fe",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-dotnet/skills/microsoft-azure-webjobs-extensions-authentication-events-dotnet/SKILL.md",
+      "sha256": "fe215f91ae45050c6941152925d52b117720bf2872e0f04e6b1b2ed303ae027b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-ai-agents-persistent-java/SKILL.md",
+      "sha256": "cd2f8074fc30b1b081328465e501dabb8e1db52c08aee4723cfdbe8eaae0be52",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-ai-anomalydetector-java/SKILL.md",
+      "sha256": "4d31cb436f4e07b38b847a94d1b7a51b4c827b9181c5daedf715e3cd2b150199",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-ai-contentsafety-java/SKILL.md",
+      "sha256": "4682ac5622f65cc0dcb5aac657ca06a36cdbde73de2de0d77cc94d5345de9fb6",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-ai-formrecognizer-java/SKILL.md",
+      "sha256": "f61a51849e3b8f2f299f96c599420b7841371b6377f594ed5b06ae0fb4f477a8",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-ai-projects-java/SKILL.md",
+      "sha256": "07cc940efcb78b88eb8bff4054138d00504f1e3bf0c45e1959d84b931dc143ff",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-ai-vision-imageanalysis-java/SKILL.md",
+      "sha256": "5984e7e3c6d0d5ad056c4fa523e13335f5f0a3afbe99897e2957a41784f33b0e",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-ai-voicelive-java/SKILL.md",
+      "sha256": "467a9695fc627ad553fe1cbd5f5af218daf7cfbc9b58673a3799de095204cc26",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-appconfiguration-java/SKILL.md",
+      "sha256": "2b09abd9fa1c6f5c6ca0bf0d88530fc41b3a54b9828165a8d7dcbc8ec566f82d",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-communication-callautomation-java/SKILL.md",
+      "sha256": "a35361c783b9e27c0f362301400ba167866b80f5343df71475a8aa52a656da42",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-communication-callingserver-java/SKILL.md",
+      "sha256": "a9e84ce99c47083e513a8e40d19393665dfebba27ac812daca68b05fa84039e6",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-communication-chat-java/SKILL.md",
+      "sha256": "3f72bc2f3b4279da05a650228727e74b24cf3e28a6d9de0fa566c58b8ea87ced",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-communication-common-java/SKILL.md",
+      "sha256": "729c701a3ace5b063dfa06a64dcdb170eeff49707bd0298be529a0560e435ecb",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-communication-sms-java/SKILL.md",
+      "sha256": "74fb17485849a277532d5a003b06ddab31944723a37004812fb93d74476380cf",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-compute-batch-java/SKILL.md",
+      "sha256": "ff9bdf853084b0e952b3df0d7556bc4d4738c74ea2926ee020c3b1420d325ee8",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-cosmos-java/SKILL.md",
+      "sha256": "7ef116522659b7a9d57b55bd156f6069d41c3fc7f95d4fba35f913c80167c45b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-data-tables-java/SKILL.md",
+      "sha256": "39ee0d0051df7cd0674c99d57341dca2485c472e0c8abc0edd1cc08960d2371e",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-eventgrid-java/SKILL.md",
+      "sha256": "a492fc7ce31e970c432bda5c119f4b6fbe5092810bb8f50afcd10e510c643c4c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-eventhub-java/SKILL.md",
+      "sha256": "c2fc561d7990f3ad6568bfaea059e4ce2184c7bc30b09f100705b7897e3808c0",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-identity-java/SKILL.md",
+      "sha256": "c6c462ed38cbe5075349684568c37ee4ef1a16eb324a554d7c7956c292aa0c88",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-messaging-webpubsub-java/SKILL.md",
+      "sha256": "fb1cf84f210229758b998caa2715e391acc7007cc1465ddab41835713bb78214",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-monitor-ingestion-java/SKILL.md",
+      "sha256": "78cbcfcc0ba09e3ff4b8dede3cb07060ca25ee73a59385262278ee81f9a888d1",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-monitor-opentelemetry-exporter-java/SKILL.md",
+      "sha256": "cfc1a55571e4d231c2eb8ece82c62c4d4f26351eb69977c7688c75d69328f0c6",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-monitor-query-java/SKILL.md",
+      "sha256": "92f59255da00ca57baf644fbc02bacfd19a390ee2b5eef3125ea7ad555bcaab5",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-security-keyvault-keys-java/SKILL.md",
+      "sha256": "1f6782cbb28d99eb5acc19425e20f1633742176dd9a44dce35bc65d6f641feef",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-security-keyvault-secrets-java/SKILL.md",
+      "sha256": "33a01edfbfad5d9316f0aa306f6c0af030e4be95f06c12d3f121ba0ecdd2875f",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-java/skills/azure-storage-blob-java/SKILL.md",
+      "sha256": "29cf1d5176a7072def04af79e8be570a53c122175ad05bb7e86d8088a61f3c68",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/agent-framework-azure-ai-py/SKILL.md",
+      "sha256": "e5e93230400a131f73b70b79d5d96a4bd5c0bc64a1150d8eea321c3b667d5aae",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-ai-contentsafety-py/SKILL.md",
+      "sha256": "5ace7b766ef3cae5a97caa6b270ea521a483242f1f7c21aa215a58b43000a0f6",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-ai-contentunderstanding-py/SKILL.md",
+      "sha256": "7e9f36fb82d6babc36e1fbcfbd5b207af412948cb71373f43073e8b3fa854649",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-ai-language-conversations-py/SKILL.md",
+      "sha256": "34783b81821c55f100f44d8087801c00c769505ac42a49a244bc242421ec8fae",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-ai-ml-py/SKILL.md",
+      "sha256": "b58cf7601be4173de56ac101ed18672afcde2a8fbb3aa1997a76dd74f6bafdc6",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-ai-projects-py/SKILL.md",
+      "sha256": "4334648d5f4ac9c30c5abbac0cf5297be8252af687a84983132e153b506352a5",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-ai-textanalytics-py/SKILL.md",
+      "sha256": "0d2c1cee5d1a905d693a3b81bbe11425d05f7b2cb1c1c51ca085f4aba727c9ab",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-ai-transcription-py/SKILL.md",
+      "sha256": "335680807d80eea3aecfc96f9051fce88e9f22402c69be72901d97b1cab52590",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-ai-translation-document-py/SKILL.md",
+      "sha256": "afec5b619afdb9541a878fdbb4f6bade43674cfa9dd5a74695494f1ec7e73410",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-ai-translation-text-py/SKILL.md",
+      "sha256": "62c5c79182761d2269d32694994958dd2f8f3494f66b9de25e53531a53e4cd90",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-ai-vision-imageanalysis-py/SKILL.md",
+      "sha256": "cdf82768f5c71dbacd6ff39c2a27b3c1c88f1f6c82bf5a8b07328d5b68cf4cdd",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-ai-voicelive-py/SKILL.md",
+      "sha256": "40b89952ec9b5ba0243889453ff316abeb0d7c7ee38504210233d35f9546222b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-appconfiguration-py/SKILL.md",
+      "sha256": "4ff431253c280bd19b5c1d06ee3152c7cc9da825955db102b714ee6420c8f362",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-containerregistry-py/SKILL.md",
+      "sha256": "26aeffb7e514ef43fb6ba31ece85b6e20aa0cdda1201e8cac99378d71597168f",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-cosmos-db-py/SKILL.md",
+      "sha256": "aa8b868a799d4cf0e27686bf7f835cd84a1241a5fe690330c635f88ab944a79b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-cosmos-py/SKILL.md",
+      "sha256": "c33ee9cbbd1e34b334c4a2bc7660ed27c9995b43357ea5c4f9468a6fe4863231",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-data-tables-py/SKILL.md",
+      "sha256": "ac94d926fcbae2510f3afc3ef9008535e7795ddae8d4ca3cb8001bd8aecdcd2a",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-eventgrid-py/SKILL.md",
+      "sha256": "2624274c6f6ad5504e19cad0ed66183ef98754662c5701d3dfa368dc8c15da7b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-eventhub-py/SKILL.md",
+      "sha256": "13998512e992fc23ddd03c59205c7b4020fbe254b0b34f4cb912b1d39e23025c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-identity-py/SKILL.md",
+      "sha256": "eb5fd3df0b5354c3fedfcca916d6f646f2ce9a2ee4ac19ca21ef4034ab1b31f2",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-keyvault-py/SKILL.md",
+      "sha256": "6cb6f15e3151238afae5a268826f71cb8722f45cf6cb10d631eaa5b8ac8a96ae",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-messaging-webpubsubservice-py/SKILL.md",
+      "sha256": "de6d01298af2c305540b0d5491215567b06e78b8dd3673a0e0fd08ebdc80f70e",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-mgmt-apicenter-py/SKILL.md",
+      "sha256": "664093250617aa77ac07ea92ce67acf7af39d6f6fa59fea465edd45a22bf7006",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-mgmt-apimanagement-py/SKILL.md",
+      "sha256": "7eb2331400c8f1eebda3c714e72912b8a27c0003c487a502835ccf66526231c8",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-mgmt-botservice-py/SKILL.md",
+      "sha256": "dc3b6f73b97c65fd6d13fd468211710390c522c9c9c06e161210d77247f7bafc",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-mgmt-fabric-py/SKILL.md",
+      "sha256": "346e1b5dc0151177bc71b37b31c0fe1c1c5054f3e3cbaba64bcb6cefb223455c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-monitor-ingestion-py/SKILL.md",
+      "sha256": "05e02c0fa074022cdd04f1791a1775c0f5411b508be5cbf45ba5685498b1a495",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-monitor-opentelemetry-exporter-py/SKILL.md",
+      "sha256": "0bb372c41cde73f9dbda68cab9692505e371bcce9e54aef2f0958b90f7b85411",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-monitor-opentelemetry-py/SKILL.md",
+      "sha256": "559ff0b036ddb85440529cf03d6e5f96ceb94860813032e491e3917e3e102f7d",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-monitor-query-py/SKILL.md",
+      "sha256": "01fd870ab1c1e32866d89b1654cf9d0a3c647916a533fb5503dc8f82c7958901",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-search-documents-py/SKILL.md",
+      "sha256": "2d0059cc47c2504f8f01958ec30ee3825e2d0c6bf4931562c57e34c61d00740c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-servicebus-py/SKILL.md",
+      "sha256": "a8d0ae732521c38e6bab0441d9bd7e20685c7141c0816afe73783608940acdad",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-speech-to-text-rest-py/SKILL.md",
+      "sha256": "b3b8ae85c1e0aa8970c2b842999e4231d233077a4117ab515c6f747c67b864cb",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-storage-blob-py/SKILL.md",
+      "sha256": "c8ee414d51ac2f0480e30640b352606df358014fd0f96b9a04429510d81579ad",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-storage-file-datalake-py/SKILL.md",
+      "sha256": "5be22c94781d962bc24ea9ab29ff8d8eb7d290f1bcedb6af444bc9e59ec21542",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-storage-file-share-py/SKILL.md",
+      "sha256": "5dedea78792218a9f9fc7aca7cd35f84a5087c5235549074949211ced809d22b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/azure-storage-queue-py/SKILL.md",
+      "sha256": "e98e2baf4a1fd6b5802bf1786fb5e4c281f20996c157fd8932be6b49e019bec3",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/fastapi-router-py/SKILL.md",
+      "sha256": "c4611de44ca6773a5d751380e18728531a597c4c7f7b479f1098051f37093286",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/m365-agents-py/SKILL.md",
+      "sha256": "6b3198a9c369f097c51afb803dcaca81700506d82f151290799cbc956d76a53e",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-python/skills/pydantic-models-py/SKILL.md",
+      "sha256": "bd28ad2fcef61a52972deced422c18ce3278b1392d0362e42f8982d4c1a2ea83",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-rust/skills/azure-cosmos-rust/SKILL.md",
+      "sha256": "3c20a242328cfbcd4e5df74fe0ab724a0cf40a1f34d7edfa55c4584a5268b06f",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-rust/skills/azure-eventhub-rust/SKILL.md",
+      "sha256": "30b40263417342cf9af94f69782c34025f3f54e360dcb90ab1dee15c5bfab428",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-rust/skills/azure-identity-rust/SKILL.md",
+      "sha256": "265d21d4f5af22b86eb9ac66106ea7061332159edc0da50b8bc99273ae3da8ad",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-rust/skills/azure-keyvault-certificates-rust/SKILL.md",
+      "sha256": "d769fea98c9363e29716c191c08df4fb8ca094da6cddc418ab972d8296171323",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-rust/skills/azure-keyvault-keys-rust/SKILL.md",
+      "sha256": "0ef226e3b65a5cce1584cced86c5ade6d2292f49825fa58976785cd5d041ba51",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-rust/skills/azure-keyvault-secrets-rust/SKILL.md",
+      "sha256": "f20ef6ae890dffdf1d31a53fb033c7c1d13bfa67f357c020f1db3389ab1184e8",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-rust/skills/azure-storage-blob-rust/SKILL.md",
+      "sha256": "bf9341afc8fa72a8e8aa9213d222a521755b9a724fa82269a1f057c20da97447",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-rust/skills/azure-storage-queue-rust/SKILL.md",
+      "sha256": "19f7ef72b452f446a2d7204ef5feea3eae6f08d0a15998ccac8b8eaa5d41c64a",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/applicationinsights-web-ts/SKILL.md",
+      "sha256": "605a976d9c2eeb3384e8afa6788811389e0d191b218814321242a7459c448127",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-ai-contentsafety-ts/SKILL.md",
+      "sha256": "550a243e2d6de77ed3f0a457ef2e87bf392894f63f206c871c52c727dd980e24",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-ai-document-intelligence-ts/SKILL.md",
+      "sha256": "24cf20c6c66236b3747ba35b12b1cd548e70b06495a0960c33e077b92930ac57",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-ai-projects-ts/SKILL.md",
+      "sha256": "75849cf6402286a04a6da2fc1fc8b294f92be0b588254412d6d3fc8b4b81a191",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-ai-translation-ts/SKILL.md",
+      "sha256": "509dd63161db0a50b31aa5d70ed72796d321fe0fca775e049624d1daa64e9249",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-ai-voicelive-ts/SKILL.md",
+      "sha256": "c60c0a8303b11d489d0785e6296bbfcfc023382302de42a88175ae208cc69673",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-appconfiguration-ts/SKILL.md",
+      "sha256": "262b02ae90ee25f9a274fd9c472be1586c279d78b27e3617ac851a0f59ac53cb",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-cosmos-ts/SKILL.md",
+      "sha256": "7ea41fe19d224ab73143c583ecb758cd326a05eb32aefa6161cc90a30cdcaf6c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-eventhub-ts/SKILL.md",
+      "sha256": "36a1ff22ad522df2ac790f22e7a1e4fcbeb47cb9e66bfebd8f7770823801b51f",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-identity-ts/SKILL.md",
+      "sha256": "71d46656c3329c4c5a9643682289b0749d30836cb4ece7f9534cb2d803f9f07b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-keyvault-keys-ts/SKILL.md",
+      "sha256": "880994bb068a95f17789518a00888bcb0798b094a88ddd4e022008ec646854c7",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-keyvault-secrets-ts/SKILL.md",
+      "sha256": "87290e02bcb271f0ac2c468cf6706c44e64d51207799344cbaaaad92bfef2409",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-microsoft-playwright-testing-ts/SKILL.md",
+      "sha256": "b88c5e1ec0541112cf89435514ed6f4e36bf7cde69db961af210981cccf0663c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-monitor-opentelemetry-ts/SKILL.md",
+      "sha256": "0a79160fd432701158af726741871678662d17efbd6bba5f5ccf3c5b3078bb2a",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-postgres-ts/SKILL.md",
+      "sha256": "409f155b7798ca2cbbb52bc94131bb79c60c3ae9ae62a2c6ce6a50911188846b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-search-documents-ts/SKILL.md",
+      "sha256": "2dd455a6f87053c44cf66cfe24195648a28317f266ae785a6f02dfee56abebb5",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-servicebus-ts/SKILL.md",
+      "sha256": "cdb7a58886064feab80877a8512efaa59f82dec195bc2a8a360057b2c4a3081c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-storage-blob-ts/SKILL.md",
+      "sha256": "a3f36e14ee68b70709a307c2c7897082495274f4ab2e4e1ad3830f9abf5bff8e",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-storage-file-share-ts/SKILL.md",
+      "sha256": "7f8b7335473c65f00b06007c1513db5737feee74957618bc1e6ce9df12b66155",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-storage-queue-ts/SKILL.md",
+      "sha256": "325e8eb79b4bf40d9f49d96eb7e26a2f6a8a7cb7daf0ae8049fdbb14ba3e4506",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/azure-web-pubsub-ts/SKILL.md",
+      "sha256": "31bb3c57f83d92a9acf3ebc3bffe180b91d9e9799aee777632ce9b36d75e4a2d",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/frontend-ui-dark-ts/SKILL.md",
+      "sha256": "04d43c48e7f4cb9bef9f78841c5e4d4f687f6f8c3fb7c9eed4d045cab918a946",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/m365-agents-ts/SKILL.md",
+      "sha256": "373057ed1c20e1262bc602cc2ea02ddda657c9e5e35b25cd63279800956e4549",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/react-flow-node-ts/SKILL.md",
+      "sha256": "d242e6317d4702930894ef6ff10a495284e6d8809c1ce3421c80d999452163e1",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-sdk-typescript/skills/zustand-store-ts/SKILL.md",
+      "sha256": "f41160ee738eb0ee9977b36672ee6e994c2b03c40812236d9ba917a2303cfade",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/airunway-aks-setup/SKILL.md",
+      "sha256": "33d07c016f68a06459d93aaf98d9b1268727a5af74d2b3fb5d94408d8eb46a7e",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/appinsights-instrumentation/SKILL.md",
+      "sha256": "f28445819141e3bdce96daa2b47dfcffffd10c01b376c8ae075ac932549c0468",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/skills/appinsights-instrumentation/LICENSE.txt"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-ai/SKILL.md",
+      "sha256": "cc31120c2351c9796c990a2a7a8a921780d3cc203ed740f1af1c88cc0a4cf2e1",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-aigateway/SKILL.md",
+      "sha256": "56450a9d618921e06a086be4c0c79906166abbd84b2aaf35b06d5e69ce97ad5d",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-app-onboard/SKILL.md",
+      "sha256": "1e81475d75ebdad166180d05bfbb0ede9c446127029dd0f71a896fafe5a167e0",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-app-onboard-prereq/SKILL.md",
+      "sha256": "4f71688fda47cb2e3319c365adb8a2cc52698c383cefd167ffc7e00f57522282",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-cloud-migrate/SKILL.md",
+      "sha256": "26e3c02ba406a6f7bed2cf9f52b59b2138ed4c47eda1a004ff05b66873ed6fae",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-compliance/SKILL.md",
+      "sha256": "f7f7e87ed886042d6606046c7408fa295f5e21dacdc3565f31970c899bad6925",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-compute/SKILL.md",
+      "sha256": "a7f8064e2b31f669f6589561a32bba38b4635c01119878bf02e03d7f86fb69fd",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-deploy/SKILL.md",
+      "sha256": "5c1b6ae0b39b4771705406e515f74e84b6b8dad10b9494a427c84de7f4dd78e5",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-diagnostics/SKILL.md",
+      "sha256": "4535573313b8fb9597666f809511a7a44a9135f5d527720349d4e9c7cc6c6c53",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-enterprise-infra-planner/SKILL.md",
+      "sha256": "736dd4321402a0e81f3377222a72b977fd0bb8ed9a10c8bac6817e92e1667eac",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-kubernetes/SKILL.md",
+      "sha256": "9ccbf2133275da70e1d2705cf6c3003b603d35755c875fa0bbddcce85b703882",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-kubernetes/azure-kubernetes-app-deploy/SKILL.md",
+      "sha256": "4697245bd47f5d33d31c8f46adea3a94c02b7747b092331d0e1c96baf39ef719",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-kubernetes/azure-kubernetes-automatic-readiness/SKILL.md",
+      "sha256": "3259730f0fbe133d48301c9dd52f69ee6d05c36f22f5139b6a25f8da9ba35708",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-kusto/SKILL.md",
+      "sha256": "43042f311c1fe0b0b5ea3ce36cccead0bcf5c09009058f42441941da6139271e",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-messaging/SKILL.md",
+      "sha256": "575c924d010ffddb909bdaabc026d43a1a3c112c718ee9d6afb43090756c3750",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-prepare/SKILL.md",
+      "sha256": "aee2c8ef33f5b507c8fe17e8a0e969523304a28da928c34568530285a29b01e0",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-quotas/SKILL.md",
+      "sha256": "c4289540c85b1ce3f38e860ce84b699edc2c8f372e91f310542a5a90734dc130",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-reliability/SKILL.md",
+      "sha256": "2e60e1673e42b8bef5834a04e1528f6c59eb30908bc6b23b527e801a052768de",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-resource-lookup/SKILL.md",
+      "sha256": "8a6a7d95270ff2e6c0a00013a3c6993d84ea123733892520aea4953dc4e85129",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-resource-visualizer/SKILL.md",
+      "sha256": "4cfc726f7130708d832ec3fb0e0fe3e814c55e1e78fa2e9130e6c0125f7c9333",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-storage/SKILL.md",
+      "sha256": "fadb256a005afc24fb8223dce7d6da364579053d513c5f6f77eb70348ce88ea1",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-upgrade/SKILL.md",
+      "sha256": "8274998e5e0de21010b4b4fa81c2c622fa5011d8f7f7f511a6b33cf71fc6be06",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/azure-validate/SKILL.md",
+      "sha256": "c597b22320ce779aca504b76cf57bdf69888f8b98de49b305a042bb68da8a9af",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/discover-azure-skills/SKILL.md",
+      "sha256": "540af26a64d4456cd3c7289e1c7822e97075185339a2b824a719c65f3414ccfb",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/entra-agent-id/SKILL.md",
+      "sha256": "c044c6ba452cfac1577db2c4e88c2bac81f46ae3d771e2f6ddcf22523eb7cad0",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/entra-app-registration/SKILL.md",
+      "sha256": "b6bea59602a55802fc855d4c51eb2f459acd25f243ac8774508609d2bc5a1b17",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/microsoft-foundry/SKILL.md",
+      "sha256": "a6c5175e8e6e5ce4f2b11e28d4ddfc1f737baacb306af67320b2f81efa2487c5",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/microsoft-foundry/finetuning/SKILL.md",
+      "sha256": "55c1d73db27bdd76d7fc4e85bd764a51fa3744598687b77ed265052561605d0c",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/microsoft-foundry/models/deploy-model/SKILL.md",
+      "sha256": "17fd1d08e5de3d9c8ce4b39b09d971a75ebdd306750345b9e0705b3dd87e2d18",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/microsoft-foundry/models/deploy-model/capacity/SKILL.md",
+      "sha256": "b92b2c97b95dffb1a8de925d42393a2d7c67d8a3d5944ce0e1eee8566d0a981e",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/microsoft-foundry/models/deploy-model/customize/SKILL.md",
+      "sha256": "c07c7ff6c69579023a0bb7f862c9458aec3c5e78074ef24bd64d2f58329b850a",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/microsoft-foundry/models/deploy-model/preset/SKILL.md",
+      "sha256": "2db8974f3cbd623a4afc6023a79383ab3e0f7d7a51758ac1da762f2972f77e9b",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/azure-skills/skills/python-appservice-deploy/SKILL.md",
+      "sha256": "948222b1ba41119388821eade1634d4ee131dde61f1d2e07b3a2073021dc09e9",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/azure-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/deep-wiki/skills/wiki-ado-convert/SKILL.md",
+      "sha256": "1e04d73979b308c7e474bf970072d8fde003853cbec0b04b6cf44fcfbd8ae11c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/deep-wiki/skills/wiki-agents-md/SKILL.md",
+      "sha256": "884279abbf0743c6ad883f3447e004309e45293b08c3d3af46e2b96dda5d1be5",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/deep-wiki/skills/wiki-architect/SKILL.md",
+      "sha256": "e155ab083a8983f93ac0cf1bd9d5045b68e14c58e5c296dca301a3c1b1eb0903",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/deep-wiki/skills/wiki-changelog/SKILL.md",
+      "sha256": "1ad292c83a08693c3c012c860b91b1ee0d14f239995a546b3d433214daf6f2e7",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/deep-wiki/skills/wiki-llms-txt/SKILL.md",
+      "sha256": "34c48d7aee122d1d3b6d4eed8f1728885c3eb7718276bdc1b98ee55247bf546b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/deep-wiki/skills/wiki-onboarding/SKILL.md",
+      "sha256": "7de3a215f240d69f0957e6e79195e06af70d818f291862c856914e955917e686",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/deep-wiki/skills/wiki-page-writer/SKILL.md",
+      "sha256": "4127cd2554b1515d7017078abb0a4a9d4ce809f740674cd21657934a5f76cabd",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/deep-wiki/skills/wiki-qa/SKILL.md",
+      "sha256": "cf75bd001f93239e9f18fafada21ebc38d89da628909a1a950ede95af06c8b2f",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/deep-wiki/skills/wiki-researcher/SKILL.md",
+      "sha256": "40a20b45a885831084227f79693b5f2b52f14bee422d985f5328b3f0bb0ee88f",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/deep-wiki/skills/wiki-vitepress/SKILL.md",
+      "sha256": "16f0b3cfe27e7cfd541e435d8af73080bb891ace56cc1853e172546dbb3c0b1a",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/foundry-iq-skills/skills/foundry-iq/SKILL.md",
+      "sha256": "578354751674f5c86aa1cfae8367c691c7dc8bc76c46dcba08c782b79de7d1d1",
+      "license": "MIT",
+      "licenseProof": "local:.github/plugins/foundry-iq-skills/LICENSE"
+    },
+    {
+      "path": ".github/plugins/microsoft-365-agents-toolkit/skills/declarative-agent-developer/SKILL.md",
+      "sha256": "8ccb5641c7ba31fcfef840315cf8fc6a87f47f7b55b84cec1db605756075d37a",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/microsoft-365-agents-toolkit/skills/install-atk/SKILL.md",
+      "sha256": "93a48732c2e9c685d908392ad7c6d6be9c2b5a0921635ab0cadcf554608cd886",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/microsoft-365-agents-toolkit/skills/m365-agent-evaluator/SKILL.md",
+      "sha256": "48f5009b5de0bd51977f457e215294ddda531d958d8394bc531a9f30c49064e3",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/microsoft-365-agents-toolkit/skills/teams-app-developer/SKILL.md",
+      "sha256": "a5dc42348e05c8a59eab1c4113ae89c935ea4c6914ab9f51663688bd1cb7e377",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/microsoft-365-agents-toolkit/skills/teams-app-developer/slack-to-teams/SKILL.md",
+      "sha256": "5d67451fd542e3c19fd9297a3456dc5d116161bccbf324fdcfcdc0db112ed837",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/plugins/microsoft-365-agents-toolkit/skills/ui-widget-developer/SKILL.md",
+      "sha256": "200c6dd4c3f7e39f9fb7ca6391fb1ae6a6a37f698aec85ca9e94198acf47f767",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/skills/applicationinsights-web-ts/SKILL.md",
+      "sha256": "605a976d9c2eeb3384e8afa6788811389e0d191b218814321242a7459c448127",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/skills/cloud-solution-architect/SKILL.md",
+      "sha256": "0cb4d9c2a035e361f79f8c4ffd37f07c1654a75fed5d1d15212051e37281c4a0",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/skills/continual-learning/SKILL.md",
+      "sha256": "7cded6b58fc7bad609fb24b229f891e7e65ea9e09b7e402007fc4e395bd3321e",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/skills/copilot-sdk/SKILL.md",
+      "sha256": "766ddd0ead4f32cdc93394faa20256ac2507ed5a91d9382a5e7631b0f05ce645",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/skills/debugview/SKILL.md",
+      "sha256": "ff12d6068ce366179c2f979f3e985b82bac41c8f0534f1eb155b791c9ea8df9f",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/skills/entra-agent-id/SKILL.md",
+      "sha256": "9b0e4050cf54e8b92b33ac7fa482726deef7999bacc52326282b643d4c5da86f",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/skills/frontend-design-review/SKILL.md",
+      "sha256": "a595fe62ad12448d6e3ca3b9b20dd210938e2f8f976a16aff623d44d867c02d7",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/skills/github-issue-creator/SKILL.md",
+      "sha256": "87ed1363343302889ce3da7d46393ed2f0055520b708e9882a3fd38b9c8717ff",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/skills/kql/SKILL.md",
+      "sha256": "022e02ed03819632f52bd5ceee7e266901fbd1c0f12d17f24cb843671c35f6e8",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/skills/mcp-builder/SKILL.md",
+      "sha256": "ef223ad55f6be87b78d48a2b0282d637feea7ae40d74e658b024a4830996211a",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/skills/microsoft-docs/SKILL.md",
+      "sha256": "6477b6b1fa27e8f754e285094f15918c5c0dca414a3385096a2c3546eb46f799",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/skills/podcast-generation/SKILL.md",
+      "sha256": "16b26adad95f5b63dd3bf7566066bb80af1298cac558450d159251b078ef6166",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": ".github/skills/skill-creator/SKILL.md",
+      "sha256": "1361c65c96be4dc33100035dc5e18e053b8054c80999429b2995968154c8583b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    }
+  ],
+  "skipReport": [
+    {
+      "path": ".github/plugins/aks-skills/skills/aks-troubleshooting/SKILL.md",
+      "reason": "Agent Skills description must contain 1–1000 characters."
+    }
+  ]
+}

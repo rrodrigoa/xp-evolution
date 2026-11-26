@@ -1,0 +1,49 @@
+/* Code review stays inside the conversation. No faux staging or automatic revert actions. */
+.lv-changes-review { border-block:1px solid #393d46; background:#202229; }
+.lv-changes-toggle { display:flex; align-items:center; gap:10px; width:100%; padding:11px 17px; border:0; color:#dbe0e9; background:transparent; text-align:left; cursor:pointer; font-size:12px; }
+.lv-changes-toggle strong { font-weight:630; }
+.lv-changes-toggle > svg:last-child { margin-left:auto; }
+.lv-change-completed { color:#97c5a4; display:flex; align-items:center; gap:5px; }
+.lv-change-pending { color:#ebc28f; }
+.lv-changes-pane { max-height:min(64dvh,630px); overflow:auto; padding:10px 16px 15px; border-top:1px solid #393e48; display:grid; gap:8px; }
+.lv-file-change { min-width:0; border:1px solid #424752; border-radius:9px; background:#1c1f26; color:#d6dae2; }
+.lv-inline-file-changes { display:grid; gap:8px; margin:4px 0 10px; }
+.lv-file-change-details > summary { list-style:none; cursor:pointer; }
+.lv-file-change-heading { display:flex; align-items:center; gap:9px; padding:11px 12px; min-width:0; }
+.lv-file-change-heading::-webkit-details-marker { display:none; }
+.lv-file-change-path { display:grid; gap:3px; flex:1; min-width:0; }
+.lv-file-change-path strong { color:#e6eaf1; font-size:12px; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
+.lv-file-change-path small { font-size:10px; color:#929ca9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lv-file-change-stats { display:flex; gap:7px; white-space:nowrap; font:600 11px var(--site-font-mono,monospace); }
+.lv-file-added { color:#79c997; }.lv-file-removed { color:#e18d8d; }
+.lv-file-change-state { text-transform:capitalize; font-size:10px; border:1px solid #4c535f; border-radius:50px; padding:3px 7px; white-space:nowrap; }
+.lv-file-change-state-proposed { color:#e9bc78; border-color:#796345; }
+.lv-file-change-state-applied { color:#a4dbb4; border-color:#46755c; }
+.lv-file-change-state-failed { color:#f8a6a6; border-color:#8b4949; }
+.lv-file-chevron { color:#929caa; }
+.lv-file-change-details[open] > summary .lv-file-chevron { transform:rotate(180deg); }
+.lv-file-change-body { padding:8px 12px 11px; border-top:1px solid #39404b; }
+.lv-file-change-caption { color:#a9b3c1; font-size:11px; line-height:1.5; margin:4px 0 9px; }
+.lv-file-change-error { color:#e7a3a3; font-size:11px; }
+.lv-diff-hunks { border:1px solid #414753; overflow:auto; border-radius:8px; background:#16191f; max-height:440px; }
+.lv-diff-hunk + .lv-diff-hunk { border-top:1px solid #454b59; }
+.lv-diff-hunk-header { padding:6px 12px; background:#283345; color:#a9c7e9; font:11px var(--site-font-mono,monospace); }
+.lv-diff-line { display:flex; min-width:max-content; font:11px/1.55 var(--site-font-mono,monospace); }
+.lv-diff-line.is-add { background:#173a2b; }.lv-diff-line.is-remove { background:#44272c; }
+.lv-diff-line.is-selected { outline:1px solid #cfb98e; outline-offset:-1px; }
+.lv-diff-line-number { width:44px; flex:none; padding:0 6px; text-align:right; color:#8993a1; user-select:none; border-right:1px solid #353b46; }
+.lv-diff-sign { padding:0 8px; flex:none; color:#a6b3bd; user-select:none; }
+.lv-diff-content { flex:1; white-space:pre; tab-size:4; color:#dbe2eb; padding-right:12px; }
+.lv-diff-line-comment { border:0; background:transparent; color:#c9ac82; margin-left:auto; min-width:23px; cursor:pointer; }
+.lv-diff-line-comment:focus-visible,.lv-file-change button:focus-visible,.lv-changes-toggle:focus-visible { outline:2px solid #dec19b; outline-offset:2px; }
+.lv-file-change-footer { display:flex; flex-wrap:wrap; gap:9px; align-items:center; padding-top:9px; }
+.lv-file-change-footer button,.lv-file-change-comment button { display:inline-flex; align-items:center; gap:6px; border:1px solid #58606d; color:#dbe1eb; background:#303640; padding:7px 9px; border-radius:7px; font-size:11px; cursor:pointer; }
+.lv-file-selected-line { color:#e6c093; font-size:10px; }
+.lv-file-change-comment { display:flex; gap:7px; margin-top:9px; }
+.lv-file-change-comment input { flex:1; min-width:0; background:#13161c; border:1px solid #505765; color:#e6eaf3; padding:8px; border-radius:7px; font-size:11px; }
+.lv-file-patch-hunks pre { white-space:pre; overflow:auto; padding:9px; font:11px var(--site-font-mono,monospace); }
+.lv-file-patch-hunks .lv-diff-removed-block { background:#40272c; }.lv-file-patch-hunks .lv-diff-added-block { background:#213a2e; }
+.lv-approval-raw-preview summary { color:#b6c2ce; cursor:pointer; font-size:11px; }
+.lv-review .lv-file-change { margin:9px 0; }
+@media(max-width:750px) { .lv-file-change-heading { flex-wrap:wrap; } .lv-file-change-comment { flex-wrap:wrap; } .lv-changes-toggle { flex-wrap:wrap; } .lv-file-change-comment input { flex-basis:100%; } }
+@media(prefers-reduced-motion:reduce) { .lv-file-chevron { transition:none; } }

@@ -1,79 +1,85 @@
 # xp-evolution
 
-xp-evolution is a self-hosted service for visually designing, running, and
-debugging agents. It uses Chronusphaera's Agent Editor, agent chat, and
-Historia experience with a standalone Node.js and JavaScript LangGraph
-runtime. It does not require Chronusphaera to run.
+Local Windows agent workspace, integrated from LangVision through V10. Includes
+projects and scoped folder grants, immutable graph revisions, approval cards and
+file diffs, Code Mode, task timelines, conversation memory, experience suggestions,
+gated graph experiments, Windows tools, Historia, and Skill Atlas.
 
-## Start from this checkout
+The app is runnable. Release acceptance is incomplete; see
+[verification](RELEASE_VERIFICATION.md) and [remaining gaps](REMAINING_GAPS.md).
 
-With Node.js 24 installed, run this command from the repository root:
+## Start on this machine
 
-```powershell
-npm run launch
-```
-
-Open [xp-evolution on port 8780](http://127.0.0.1:8780/).
-`npm run launch` installs locked dependencies, builds the UI, and starts
-xp-evolution only if setup succeeds. Use `npm start` for later launches if
-the dependencies and build are unchanged. Stop an existing instance first.
-
-**Coding Agent starts as the local default.** No ZIP import is required.
-First startup provisions local Ollama profiles at `http://127.0.0.1:11434`
-for **Default** (`gpt-oss-120b-32k:latest`, medium reasoning) and **Coding**
-(the cached Nanbeige 4.3 33B Q8 model). Default is protected from deletion.
-Ollama and those models
-must be available to run a turn, not to open the UI. If a model is missing
-or fails to load, choose a working cached model in Agent Editor's node
-settings. Existing custom agent selections and history are preserved.
-
-1. Open **Coding Workspace**, enter an existing absolute project path,
-   enable edits and click **Grant access**. Re-grant after a restart.
-2. See **Built-in coding tools** in that same tab, or open a node's tool
-   settings for its specific allowlist. Generic coding skills are under
-   **Agent Editor > Skills**. Optional external tools use **MCP connections**.
-3. Send a request in chat and approve exact edits or test commands.
-   Keep Docker running for sandboxed command execution.
-4. In **Historia**, select the request and click **Copy run ID** to share
-   the ID for troubleshooting.
-
-Keep the terminal running and use `Ctrl+C` there to stop xp-evolution. In a
-second PowerShell window, verify startup with:
+Node 24 is required. From `D:\Source\Git\xp-evolution`:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:8780/api/ready
+npm start
 ```
 
-It should return `ready: True`. If you set `PORT`, use that port in the URL.
+Open http://127.0.0.1:8780. Both Thinking and Coding use `inkling-2-mini` at
+`http://127.0.0.1:18781/v1`. Startup launches the compatible llama.cpp build in
+`.runtime/llama-mainline/` and reads the original, unchanged model:
+`C:\Users\rrodr\Downloads\Canvas2\Inkling-2-Mini-UD-Q4_K_XL.gguf`.
+Stop the app with Ctrl+C to stop its managed model process.
 
-### Recover from a Windows SQLite lock
-
-If setup reports `EPERM` on `better_sqlite3.node`, an older server may
-still have the DLL loaded. Stop this worktree's server with `Ctrl+C` before
-running setup. If that terminal is gone, setup lists the exact Node process
-IDs holding this worktree's SQLite module. Check the reported ID in Task
-Manager, then stop only that xp-evolution process with
-`Stop-Process -Id <reported process ID>`. Some older
-instances used port `18780`, so check there too.
-
-Then rerun `npm run setup`. Only run `npm start` after setup succeeds.
-A previous failed install can leave dependencies such as `express`
-missing; rerunning setup with the lock released repairs that installation.
-Do not delete the SQLite database or run npm as Administrator for this.
-
-See [standalone setup, MCP, and agent packages](standalone/README.md).
-For the coding agent, see the [delivery plan](CodingAgent.md) and the
-[importable example package](examples/coding-agent/README.md).
-
-## Offline evolution demo
-
-From the repository root, install the local Python package with Python 3.12+
-and run:
+The runtime executable and GGUF are deliberately excluded from the source ZIP.
+For a fresh source extraction, install an **Inkling `inkling2_loop` compatible**
+llama.cpp build and set `LANGVISION_LLAMA_SERVER_BIN` to its executable. Ordinary
+llama.cpp builds that lack this architecture fail to load this GGUF. The model
+path is defined in `standalone/server/inferenceConfig.js`.
 
 ```powershell
-python -m pip install -e .
-xp-evolver demo --out .evolver-demo/first
+npm run setup
+npm start
 ```
 
-The demo compares two graph variants with a synthetic fixture scorer and
-makes no model calls. Use a fresh output path for each run.
+No folder access is granted by startup. Select a project and explicitly grant a
+folder before requesting project tools. Mutations require exact approval. Native
+built-ins are exposed to models only through `code.search` and `code.execute`;
+connected MCP capabilities retain their existing permission flow.
+
+## Checks
+
+```powershell
+cd standalone
+npm run build         # TypeScript check followed by production bundling
+npm test
+npm run test:skills
+npm run test:code-mode
+npm run test:browser  # Disposable server, hidden Edge, screenshots in evidence/
+$env:LANGVISION_TEST_CONPTY='1'
+$env:LANGVISION_TEST_WEB_BROWSER='1'
+npm test              # Includes actual Windows terminal and browser checks
+```
+
+Tests confine temporary files to this checkout. Browser checks use installed Edge.
+
+## Visible API control and coding acceptance
+
+The [local UI acceptance API](docs/UI_ACCEPTANCE_API.md) drives the visible page's
+composer, Send, Stop and approval buttons. Its compact status, filtered diagnostics
+and receipt endpoints support scripted investigation without repeatedly reading
+the whole browser or exporting model thinking.
+
+The [Tetris scenario](docs/TETRIS_ACCEPTANCE.md) runs the exact requested prompt,
+checks real write hashes and behavior-test evidence, then runs independent game
+contracts and a separate Windows keyboard/ConPTY test. The optional compact coding
+graph reduces repeated planning handoffs while retaining ordinary permissions and
+approval checks.
+Model training, pre/post-training, LoRA and QLoRA are excluded from this release.
+
+Skill imports default to dry-run and never enable a project skill automatically:
+
+```powershell
+node scripts/index-skills.mjs --root=D:\ReviewedCorpus --db=.\data\langvision.sqlite --source-id=local-corpus --report=manifest.json
+# Review the manifest and license skip report, then add --apply=true explicitly.
+```
+
+Keep the database and project data together when backing up. Existing lowercase
+`langvision` format identifiers and `LANGVISION_*` configuration names are retained
+for compatibility; product branding is xp-evolution. Never copy workspace databases,
+credential keys, node_modules, model weights or runtime logs into a source release.
+
+Upstream base: `rrodrigoa/xp-libs-langvision` at
+`697ed282745b34f02ff02f82dd585f08b35a59a9`. Downloaded V10 installer source and
+intermediate outputs are retained under ignored `.integration/` for local audit.

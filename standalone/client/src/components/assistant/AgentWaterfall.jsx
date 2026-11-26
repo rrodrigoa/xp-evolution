@@ -52,6 +52,7 @@ function SpanContent({workspaceId,span}) {
   return <section>{matching.length?matching.map(item=><details key={item.artifact.id} open><summary>{sectionLabel(item.section)}</summary><JsonInspector workspaceId={workspaceId} artifact={item.artifact}/></details>):<p>Detailed payloads were not captured for this span. Inspect its node attempt for available historical evidence.</p>}</section>;
 }
 export function AgentWaterfall({workspaceId,executionId,status,onSelectAttempt,selectedAttemptId,revision=0}) {
+  const [filter,setFilter]=useState('');
   const [spans,setSpans]=useState([]),[after,setAfter]=useState(0),[page,setPage]=useState(null),[refresh,setRefresh]=useState(0),[selected,setSelected]=useState(null),[error,setError]=useState(''),[collapsed,setCollapsed]=useState(new Set()),[now,setNow]=useState(Date.now());
   useEffect(()=>{setSpans([]);setAfter(0);setSelected(null);setPage(null);},[executionId,workspaceId]);
   useEffect(()=>{
@@ -66,8 +67,9 @@ export function AgentWaterfall({workspaceId,executionId,status,onSelectAttempt,s
   const activeNode = activeModel && spans.find(span => span.id === activeModel.attemptId);
   return <details open className="ai-waterfall" data-testid="ai-execution-waterfall"><summary>Execution waterfall <span>{page?.total??0} spans</span></summary>
     {activeModel && <p className="subtle-copy" data-testid="ai-waterfall-active-model"><ActivityIndicator label="Waiting for model"/> {activeModel.metadata.nodeLabel ?? activeNode?.name ?? 'Model node'} · {activeModel.name} · {durationLabel(spanDuration(activeModel, now))} elapsed</p>}
+    <div className="lv-waterfall-toolbar"><input type="search" aria-label="Filter trace spans" value={filter} onChange={event => setFilter(event.target.value)} placeholder="Find node, model or tool"/><button type="button" onClick={() => setCollapsed(new Set())}>Expand all</button><button type="button" onClick={() => setCollapsed(new Set(rows.filter(row => rows.some(child=>child.parentId===row.id)).map(row=>row.id)))}>Collapse all</button></div>
     <div className="ai-waterfall-scale"><span>0s</span><span>{durationLabel(spans.length?width/2:null)}</span><span>{durationLabel(spans.length?width:null)}</span></div>
-    <div className="ai-waterfall-rows">{rows.filter(row=>!hidden.has(row.id)).map(row=><div key={row.id} className="ai-waterfall-row" data-status={row.status} data-kind={row.kind} data-span-id={row.id}>
+    <div className="ai-waterfall-rows">{rows.filter(row=>!hidden.has(row.id) && (!filter.trim() || [row.name,row.kind,row.status].some(value=>String(value ?? '').toLowerCase().includes(filter.trim().toLowerCase())))).map(row=><div key={row.id} className="ai-waterfall-row" data-status={row.status} data-kind={row.kind} data-span-id={row.id}>
       <div className="ai-waterfall-name" style={{paddingLeft:Math.min(row.depth,8)*12}}>{rows.some(child=>child.parentId===row.id)&&<button aria-label={`${collapsed.has(row.id)?'Expand':'Collapse'} ${row.name}`} onClick={()=>setCollapsed(current=>{const next=new Set(current);next.has(row.id)?next.delete(row.id):next.add(row.id);return next;})}>{collapsed.has(row.id)?'▸':'▾'}</button>}<button aria-pressed={selected?.id===row.id||selectedAttemptId===row.id} onClick={()=>{setSelected(row);if(row.attemptId)onSelectAttempt(row.attemptId);}}><small>{row.kind}</small> {row.name}</button></div>
       <div className="ai-waterfall-track" aria-label={`${row.name}: ${durationLabel(spanDuration(row,now))}`}><i style={{left:`${Math.max(0,(Date.parse(row.startedAt)-start)/width*100)}%`,width:`${Math.min(100,Math.max(.7,(spanDuration(row,now)??0)/width*100))}%`}}/></div><span>{!terminalSpan(row.status)&&<ActivityIndicator label={row.status}/>} {durationLabel(spanDuration(row,now))}</span>
     </div>)}</div>

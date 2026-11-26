@@ -4,6 +4,14 @@ import {RESEARCH_INSTRUCTIONS,WEB_TOOL_NAMES} from './agentResearch.js';
 import {TOOL_RECOVERY_INSTRUCTIONS} from './agentToolRecovery.js';
 export const PROGRESS_TOOL = 'agent.report_progress';
 export const CODE_CHANGES_TOOL = 'agent.report_changes';
+export const isCodeChangeEdit = item => item.success && item.name === 'workspace.edit' && item.result?.operation !== 'mkdir';
+export function recordAppliedCodeChange(changes, changeId, evidenceReference, appliedPath) {
+  const index = changes?.findIndex(change => change.id === changeId && change.status === 'active');
+  if (index == null || index < 0 || !evidenceReference || !changes[index].path || changes[index].path.replaceAll('\\','/') !== appliedPath?.replaceAll('\\','/')) return null;
+  const next = changes.findIndex((change, position) => position > index && change.status === 'pending');
+  return changes.map((change, position) => position === index ? { ...change, status: 'completed', evidenceReference } :
+    position === next ? { ...change, status: 'active' } : change);
+}
 export function validateCodeChangeSnapshot(changes, previous = [], observations = []) {
   if (new Set(changes.map(change => change.id)).size !== changes.length) throw new Error('Use unique change IDs.');
   const remaining = changes.filter(change => change.status === 'pending' || change.status === 'active');
@@ -11,13 +19,14 @@ export function validateCodeChangeSnapshot(changes, previous = [], observations 
     throw new Error('Mark only the first remaining change active.');
   }
   const lastReport = observations.findLastIndex(item => item.success && item.name === CODE_CHANGES_TOOL);
-  const edit = observations.slice(lastReport + 1).find(item => item.success && item.name === 'workspace.edit');
+  const edit = observations.slice(lastReport + 1).find(item => isCodeChangeEdit(item) && !item.appliedCodeChanges);
   const active = previous.find(change => change.status === 'active');
-  const sameChange = (before, after) => before.id === after.id && before.title === after.title;
+  const sameChange = (before, after) => before.id === after.id && before.title === after.title && before.path === after.path;
   for (const before of previous.filter(change => change.status === 'completed')) {
     if (!changes.some(after => sameChange(before, after) && after.status === 'completed' && after.evidenceReference === before.evidenceReference)) throw new Error('Keep completed changes and their evidence unchanged.');
   }
   const completed = changes.filter(change => change.status === 'completed' && !previous.some(before => sameChange(before, change) && before.status === 'completed'));
+  if (edit && active?.path && edit.result?.path?.replaceAll('\\','/') !== active.path.replaceAll('\\','/')) throw new Error('The edit receipt does not match the active change path. Keep it incomplete and edit its actual file.');
   if (edit ? completed.length !== 1 || !active || !sameChange(active, completed[0]) || ![edit.requestId, edit.toolCallId].filter(Boolean).includes(completed[0].evidenceReference) : completed.length) {
     throw new Error('Complete only the active change and cite its successful workspace.edit request.');
   }
@@ -31,27 +40,41 @@ export const CODE_CHANGES_CAPABILITY = {
         id: { type: 'string', pattern: '^[a-zA-Z0-9_-]{1,80}$' }, title: { type: 'string', minLength: 1, maxLength: 300 },
         status: { enum: ['pending','active','completed','blocked'] },
         evidenceReference: { type: 'string' },
+        path: { type: 'string', minLength: 1, maxLength: 500, description: 'Exact workspace-relative file owned by this change. Plan one file per item. Automatic completion requires an approved write to this path.' },
       },
     } },
   } },
 };
-const INITIAL_PROGRESS_GUIDANCE = `Before acting on a request, call agent.report_progress with a short public summary and the distinct customer outcomes as tasks with stable IDs. Preparatory reads are steps, not separate customer outcomes. Report progress when evidence arrives, when a task changes, and before requesting a mutation. Keep completed tasks in the list. Reference real successful tool observations for completed outcomes. Include nextAction with exact name and arguments, reason, expectedOutcome and question before an approval-backed action. After a successful action, reuse its runId and results; do not repeat it unless the user actually requested repetition. If repetition is needed, explain why the previous result cannot be used. Use concise findings and next steps, never private chain-of-thought. Finish only when each outcome is completed or explicitly explained as blocked/canceled. Never use the user's question as proof of product state or compiler behavior. Workspace canvas generatedSql is authoring metadata, not compiler truth.`;
+const INITIAL_PROGRESS_GUIDANCE = `Before acting on a request, use code.execute with tools.call("agent.report_progress",...) to publish a short public summary and the distinct customer outcomes as tasks with stable IDs. Preparatory reads are steps, not separate customer outcomes. Report progress when evidence arrives, when a task changes, and before requesting a mutation. Keep completed tasks in the list. Reference real successful tool observations for completed outcomes. Include nextAction with exact name and arguments, reason, expectedOutcome and question before an approval-backed action. After a successful action, reuse its runId and results; do not repeat it unless the user actually requested repetition. If repetition is needed, explain why the previous result cannot be used. Use concise findings and next steps, never private chain-of-thought. Finish only when each outcome is completed or explicitly explained as blocked/canceled. Never use the user's question as proof of product state or compiler behavior. Workspace canvas generatedSql is authoring metadata, not compiler truth.`;
 const PREVIOUS_PROGRESS_GUIDANCE = `${INITIAL_PROGRESS_GUIDANCE}
-Call agent.report_progress as a native tool, using exactly its schema. Minimal initial arguments: {"summary":"I will inspect the selected input.","tasks":[{"id":"fields","title":"List observed input fields","status":"active"}]}. Do not add description to a task. Omit optional nextAction entirely when no approval-backed action is imminent; do not send null or a placeholder action. After a successful observation, update the SAME task ID using {"summary":"The input fields are available.","tasks":[{"id":"fields","title":"List observed input fields","status":"completed","evidenceReferences":["ACTUAL_SUCCESSFUL_REQUEST_ID"]}]}, replacing the placeholder with the observation's real requestId. For an unavailable outcome use status blocked and a reason explaining the actual failure. Then call finish_step separately. Its evidenceReferences are an array of actual request ID strings, not objects.`;
+Use the native code.execute tool to run TypeScript that invokes tools.call("agent.report_progress", report), using the discovered schema. Minimal initial arguments: {"summary":"I will inspect the selected input.","tasks":[{"id":"fields","title":"List observed input fields","status":"active"}]}. Do not add description to a task. Omit optional nextAction entirely when no approval-backed action is imminent; do not send null or a placeholder action. After a successful observation, update the SAME task ID using {"summary":"The input fields are available.","tasks":[{"id":"fields","title":"List observed input fields","status":"completed","evidenceReferences":["ACTUAL_SUCCESSFUL_REQUEST_ID"]}]}, replacing the placeholder with the observation's real requestId. For an unavailable outcome use status blocked and a reason explaining the actual failure. Then call finish_step separately. Its evidenceReferences are an array of actual request ID strings, not objects.`;
 export const PROGRESS_GUIDANCE = `${PREVIOUS_PROGRESS_GUIDANCE}
 Publish ALL currently identifiable requested outcomes together in the FIRST report, before any product action. For a request to update SQL, start it and inspect ten outputs, show three tasks immediately: update (active), start (pending), inspect (pending). Do not reveal the original request's tasks one by one as you reach them. Subsequent tasks arrays are complete plan snapshots, not a single-task patch: preserve unchanged tasks and stable IDs. Investigation may add, reorder or remove outcomes. Explain each revision in planChangeReason; when removing an outcome, omit it from the new snapshot and provide that reason. Removed outcomes remain recorded in Historia but leave the current checklist. This revision rule supersedes the earlier instruction against dropping tasks: unexplained removal is still invalid. Do not mark unexecuted outcomes complete.`;
+export const TASK_TIMELINE_GUIDANCE = `Tasks are a complete authoritative snapshot. When coding is substantial, break each requested outcome into 2–8 clear subtasks (inspect, implement, verify), each with stable IDs, status and separate evidence. The parent and at most one child may be active together; only one top-level task may be active. A parent cannot complete while any child is unfinished. Use actual successful tool request IDs to complete each step. Do not claim that a command succeeded if its exit status or verification failed. Keep completed tasks and evidence immutable. Explicitly explain added, removed, re-ordered, renamed and reopened work with planChangeReason. Remove obsolete pending work by omitting it from the new complete snapshot; never remove completed outcomes. Prefer concise milestones rather than extremely granular shell steps. Plan updates remain visible in chat and immutable in Historia.`;
 export const APPROVAL_GUIDANCE = `Write a clear approval question for the exact prepared actions. Explain why they are needed for the user's request and what result is expected. Identify the draft/run/view in readable terms, but do not expose secrets, fingerprints, internal revision JSON or raw argument dumps. Prior successful actions are authoritative: if an action is repeated, say that it already succeeded, explain why another execution is requested, and ask explicitly whether to repeat it. Do not imply that approval already exists. Return JSON with question, reason, expectedOutcome. This text does not authorize or change actions.`;
 const text = { type: 'string', minLength: 1, maxLength: 1200 };
+// The task snapshot uses bounded nested subtasks. This is structured planning,
+// not a new tool permission or a separate model agent.
+const subtaskSchema = {type:'object',additionalProperties:false,required:['id','title','status'],properties:{
+  id:{type:'string',pattern:'^[A-Za-z0-9_-]{1,80}$'},title:{type:'string',minLength:1,maxLength:300},
+  status:{type:'string',enum:['pending','active','completed','blocked','canceled']},
+  kind:{type:'string',enum:['general','inspection','implementation','verification']},
+  evidenceReferences:{type:'array',maxItems:20,items:{type:'string',minLength:1,maxLength:150}},
+  reason:{type:'string',maxLength:1200}
+}};
 export const PROGRESS_CAPABILITY = { name: PROGRESS_TOOL, risk: 'read', version: 1,
   description: 'Publish a brief user-visible progress update and update the request outcomes checklist. This is public explanation, not private reasoning and not evidence that product actions succeeded. Use stable task IDs; include nextAction rationale before asking approval.',
-  schema: { type: 'object', required: ['summary'], additionalProperties: false, properties: {
+  schema: { type: 'object', required: ['summary','tasks'], additionalProperties: false, properties: {
     summary: text,
     currentTaskId: {type:['string','null'],description:'Stable ID of the ONE task being executed now; null when none is executing. Other not-started tasks should be pending.'},
+    currentSubtaskId: {type:['string','null'],description:'Optional stable ID of the one active child of the current task.'},
     planChangeReason: { ...text, description: 'Explain investigation-driven changes to the plan. Required when removing a previously listed outcome.' },
     tasks: { type: 'array', maxItems: 20, items: { type: 'object', required: ['id', 'title', 'status'], additionalProperties: false, properties: {
       id: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,80}$', description: 'Stable outcome identifier. Reuse it in later reports.' }, title: { ...text, description: 'User-facing outcome title, not a description field.' },
       status: { type: 'string', enum: ['pending', 'active', 'completed', 'blocked', 'canceled'], description: 'Required current outcome status.' },
-      evidenceReferences: { type: 'array', description: 'Required for completed outcomes: actual successful product observation requestId strings. Never invent IDs.', items: { type: 'string' } }, reason: { type: 'string', maxLength: 1200, description: 'Required explanation for blocked or canceled outcomes.' }
+      evidenceReferences: { type: 'array', description: 'Required for completed outcomes: actual successful product observation requestId strings. Never invent IDs.', items: { type: 'string' } }, reason: { type: 'string', maxLength: 1200, description: 'Required explanation for blocked or canceled outcomes.' },
+      kind:{type:'string',enum:['general','inspection','implementation','verification']},
+      subtasks:{type:'array',maxItems:8,description:'Bounded nested implementation steps with stable IDs and independent evidence.',items:subtaskSchema}
     } } },
     nextAction: { type: 'object', description: 'Omit entirely unless an approval-backed product action is imminent. Never send null or a placeholder action.', required: ['name', 'arguments', 'reason', 'expectedOutcome', 'question'], additionalProperties: false,
       properties: { name: text, arguments: { type: 'object' }, reason: text, expectedOutcome: text, question: text } }

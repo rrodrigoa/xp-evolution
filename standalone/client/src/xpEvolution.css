@@ -1,0 +1,21 @@
+:root {
+  --site-font-body:'Segoe UI',sans-serif; --site-font-display:'Segoe UI',sans-serif;
+  --site-font-mono:Consolas,'Cascadia Code',monospace; --site-layout-radius:6px;
+  --lv-bg:#1e1e1e; --lv-side:#181818; --lv-surface:#252526; --lv-elevated:#2d2d30;
+  --lv-border:#3c3c3c; --lv-fg:#cccccc; --lv-secondary:#9d9d9d; --lv-accent:#007acc;
+  --site-color-accent:#3794ff; --site-color-accent-soft:#007acc26; --lv2-focus:#007acc;
+}
+.lv-desktop { font-family:'Segoe UI',sans-serif; }
+.lv-desktop :focus-visible { outline:1px solid #007acc; outline-offset:2px; }
+.lv-brand-symbol { color:#cccccc; border-color:#3c3c3c; background:#252526; }
+.lv-desktop .lv-new-chat { border-color:#007acc66; background:#007acc1a; }
+.lv-desktop .lv-project-item.is-selected { background:#37373d; }
+.lv-desktop .lv-history-split aside button[aria-pressed='true'] { background:#37373d; border-color:#007acc; }
+.lv-desktop .workspace-toolbar button { color:#cccccc; background:#2d2d30; border:1px solid #3c3c3c; border-radius:4px; padding:6px 12px; }
+.lv-desktop button:hover { filter:brightness(1.13); }
+@media (prefers-reduced-motion:reduce) {
+  .lv-desktop *, .lv-desktop *::before, .lv-desktop *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
+}
+.lv-desk-body { display:flex; flex-direction:column; }
+.lv-desk-body > .lv-desk-header { flex:0 0 72px; }
+.lv-desk-body > .lv-desk-view { flex:1; }

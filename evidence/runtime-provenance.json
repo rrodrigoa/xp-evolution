@@ -1,0 +1,17 @@
+{
+  "node": "24.14.1",
+  "llamaCpp": {
+    "build": 12651,
+    "commit": "f5e6915c2",
+    "compiler": "Clang 22.1.8 Windows x86_64",
+    "executableSha256": "afacc8866e5a0dd10de8be7515ddef8eade001712574c13b3ad6054cf68dc888"
+  },
+  "model": {
+    "file": "C:\\Users\\rrodr\\Downloads\\Canvas2\\Inkling-2-Mini-UD-Q4_K_XL.gguf",
+    "sha256": "e64276656f072e9b2197a61723667cbdb71da66a716ffd966e572c21088f3cd3",
+    "alias": "inkling-2-mini",
+    "roles": ["Thinking", "Coding"],
+    "modified": false
+  },
+  "trainingIncluded": false
+}

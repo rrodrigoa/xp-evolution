@@ -23,7 +23,7 @@ export function decryptModelSecret(value, dbPath) {
 }
 export function validateModelConnection(profile) {
   const provider = profile.provider ?? 'ollama';
-  if (!['ollama', 'openai-compatible'].includes(provider)) throw new Error('Select Ollama or OpenAI-compatible.');
+  if (!['ollama', 'openai-compatible', 'llamacpp'].includes(provider)) throw new Error('Select llama.cpp or an OpenAI-compatible connection. Legacy Ollama connections remain supported.');
   const baseUrlSource = profile.baseUrlSource ?? 'value';
   const authMode = profile.authMode ?? 'none', apiKeySource = profile.apiKeySource ?? 'value';
   for (const [source, variable] of [[baseUrlSource, profile.baseUrlEnvironmentVariable], [apiKeySource, profile.apiKeyEnvironmentVariable]]) {

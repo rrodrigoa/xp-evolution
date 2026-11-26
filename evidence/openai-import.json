@@ -1,0 +1,258 @@
+{
+  "dryRun": false,
+  "imported": 36,
+  "skipped": 8,
+  "commit": "54d69379746b1c642af5e43432ebb07701cdff71",
+  "manifest": [
+    {
+      "path": "skills/.curated/aspnet-core/SKILL.md",
+      "sha256": "803979c258908f2e575196295c119001817673e3bbf9babf54f5c24a41ac3328",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/aspnet-core/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/chatgpt-apps/SKILL.md",
+      "sha256": "928530dd05490d9cd38a8935c824049c5f562422a1bcaa2516ff3032d524ee44",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/chatgpt-apps/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/cli-creator/SKILL.md",
+      "sha256": "cadfb50f883f1214654875b00c03096449ed8c365afd9bcae26d66789c28cf9e",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/cli-creator/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/cloudflare-deploy/SKILL.md",
+      "sha256": "30d345ed3affdc61fcfc51cc5dbab977659bb4839f79363bc5f4869b674d4be4",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/cloudflare-deploy/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/define-goal/SKILL.md",
+      "sha256": "1fd133616107ced158475074de162d9fb80acac2f49b08cd6ad4c9570871c9fd",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/define-goal/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/gh-address-comments/SKILL.md",
+      "sha256": "947b0bcea8f1649d46b07dcdeeff6e0b294002093e7d2ce39aa026e05bb5add6",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/gh-address-comments/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/gh-fix-ci/SKILL.md",
+      "sha256": "2e45c71cdf8690b54639c1b7aa6e4401f5db557c45b283e213d4f793cc570661",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/gh-fix-ci/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/hatch-pet/SKILL.md",
+      "sha256": "a4ba304ec6370d4b4e73d0fdf2c20789bf1b477f84621f410842e0c4a714f8bb",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/hatch-pet/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/jupyter-notebook/SKILL.md",
+      "sha256": "a2ed923c4af32d850eff94df5297a358654e966c8bcd526c6718d26921a87931",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/jupyter-notebook/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/linear/SKILL.md",
+      "sha256": "e73d867c380f011fa681f6a9cca66e550643c9b5e8d91c901e2fe8e6ab785967",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/linear/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/migrate-to-codex/SKILL.md",
+      "sha256": "b41905a5b7f0bee55ac4fcd372fdd9c5f0641378e56731b34ad283e4d1bbf872",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/migrate-to-codex/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/netlify-deploy/SKILL.md",
+      "sha256": "34ded49fb82fe5fc66f390947eba58e50436184d8b0584154612c1d021438f15",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/netlify-deploy/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/notion-knowledge-capture/SKILL.md",
+      "sha256": "8bdbd77915e79bcd6b7ffff5ad16fabfda3742fe3e67ece0b666d399e80116a8",
+      "license": "MIT",
+      "licenseProof": "local:skills/.curated/notion-knowledge-capture/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/notion-meeting-intelligence/SKILL.md",
+      "sha256": "e987b7afcd790dabeceebce945481408b325278f5e4626de4fe890231872f914",
+      "license": "MIT",
+      "licenseProof": "local:skills/.curated/notion-meeting-intelligence/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/notion-research-documentation/SKILL.md",
+      "sha256": "c4d7466c789ad987151a292fce3e042581082fc8193bd1940ca4fdfe15f98e5e",
+      "license": "MIT",
+      "licenseProof": "local:skills/.curated/notion-research-documentation/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/notion-spec-to-implementation/SKILL.md",
+      "sha256": "491d631a76ac5279d9a6ed7b2c59b8bef4d283cee0c16248581fb6bf0c291cc5",
+      "license": "MIT",
+      "licenseProof": "local:skills/.curated/notion-spec-to-implementation/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/openai-docs/SKILL.md",
+      "sha256": "90476c00fc121e2112835e748c92f5d33bb95f3026438b68d5913e30e2e42bbd",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/openai-docs/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/pdf/SKILL.md",
+      "sha256": "724b72c932053fd87133144405b00fbeec30285ee770168328c8f591ec89c134",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/pdf/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/playwright/SKILL.md",
+      "sha256": "c52cc95125b720cdc3c9829b0294c2752d4ae9b85a5282aa153da8bba929af87",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/playwright/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/playwright-interactive/SKILL.md",
+      "sha256": "5b143fbf51ac867d39708f1c99908bb08ac6e9e856c3e5d48329ee607331b014",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/playwright-interactive/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/render-deploy/SKILL.md",
+      "sha256": "e785be3b5ab4b418a1d51c19d8d9208830fa62d0dc19555e7a0b36248b345db4",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/render-deploy/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/screenshot/SKILL.md",
+      "sha256": "2fb7b2d8010517699b1a44f1d587d028b9dad2e2770366d2052238d46c9a9e36",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/screenshot/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/security-best-practices/SKILL.md",
+      "sha256": "7a889544c0ae67982a918a4b28569cc93f7426ae39306a0cb786603445714162",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/security-best-practices/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/security-ownership-map/SKILL.md",
+      "sha256": "f855af8ef91e173adf931c82b0fe21931d5e32b661eeb3d95fed18df46c0ef6e",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/security-ownership-map/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/security-threat-model/SKILL.md",
+      "sha256": "7718bb4d7d9855cdf2e90e920e0cbc489cb24ea55e2f9734fd041c53f1e04f68",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/security-threat-model/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/sentry/SKILL.md",
+      "sha256": "020211a5c198ff0354e268f9d5ff75990c990acc24894ad56b9b12dc7b0a5d7e",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/sentry/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/speech/SKILL.md",
+      "sha256": "e71cd464d98745e8d51a6cc3b59630a34dbd2553e9db9cdf8dc59247abc754f4",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/speech/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/transcribe/SKILL.md",
+      "sha256": "2eaae81b9a63f877e4028e640b0066288c4b7c05c75f6b8e380570a81432ef47",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/transcribe/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/vercel-deploy/SKILL.md",
+      "sha256": "afac6b5b71952af08f8dcd19c01ec1d80a040240cc50929e3add8200b3fcd459",
+      "license": "MIT",
+      "licenseProof": "local:skills/.curated/vercel-deploy/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/winui-app/SKILL.md",
+      "sha256": "69e4e697a60403b587b4eb36c8fa2d3699f4943ed66747bce268828a5ef9de4c",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/winui-app/LICENSE.txt"
+    },
+    {
+      "path": "skills/.curated/yeet/SKILL.md",
+      "sha256": "14422e979fd275a18b14c173be7284123aebdcd092b5cc1acc001d757f720e62",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.curated/yeet/LICENSE.txt"
+    },
+    {
+      "path": "skills/.system/imagegen/SKILL.md",
+      "sha256": "1c3860b6eb079badaceaa2a5792fd26f23a258dc8fa2a04d1677d8d9b8022763",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.system/imagegen/LICENSE.txt"
+    },
+    {
+      "path": "skills/.system/openai-docs/SKILL.md",
+      "sha256": "117e696f80607076f63887f4f892418f38b6af4c56ccf2b6e50e1dd1a4871da4",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.system/openai-docs/LICENSE.txt"
+    },
+    {
+      "path": "skills/.system/plugin-creator/SKILL.md",
+      "sha256": "d7c5a754c137d2e5e6924f998e35c0c88c4a051a38024e92fae90003caf58e82",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.system/plugin-creator/LICENSE.txt"
+    },
+    {
+      "path": "skills/.system/skill-creator/SKILL.md",
+      "sha256": "02167b0ecf9f17bb3d2e3395c3d20fe0c356e4edc57a99fc3ad8a82ef82ccfe2",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.system/skill-creator/LICENSE.txt"
+    },
+    {
+      "path": "skills/.system/skill-installer/SKILL.md",
+      "sha256": "1d487e6d3635ab1112287ee5d2a2186951ca2e5848c82ba0122be5da19d25680",
+      "license": "Apache-2.0",
+      "licenseProof": "local:skills/.system/skill-installer/LICENSE.txt"
+    }
+  ],
+  "skipReport": [
+    {
+      "path": "skills/.curated/figma/SKILL.md",
+      "reason": "license unverified; review nearest LICENSE scope"
+    },
+    {
+      "path": "skills/.curated/figma-code-connect-components/SKILL.md",
+      "reason": "license unverified; review nearest LICENSE scope"
+    },
+    {
+      "path": "skills/.curated/figma-create-design-system-rules/SKILL.md",
+      "reason": "license unverified; review nearest LICENSE scope"
+    },
+    {
+      "path": "skills/.curated/figma-create-new-file/SKILL.md",
+      "reason": "license unverified; review nearest LICENSE scope"
+    },
+    {
+      "path": "skills/.curated/figma-generate-design/SKILL.md",
+      "reason": "license unverified; review nearest LICENSE scope"
+    },
+    {
+      "path": "skills/.curated/figma-generate-library/SKILL.md",
+      "reason": "license unverified; review nearest LICENSE scope"
+    },
+    {
+      "path": "skills/.curated/figma-implement-design/SKILL.md",
+      "reason": "license unverified; review nearest LICENSE scope"
+    },
+    {
+      "path": "skills/.curated/figma-use/SKILL.md",
+      "reason": "license unverified; review nearest LICENSE scope"
+    }
+  ]
+}

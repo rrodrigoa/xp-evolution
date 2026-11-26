@@ -5,7 +5,7 @@ const dependencies = fileURLToPath(new URL('../node_modules/', import.meta.url))
 if (process.platform === 'win32') {
   // npm ci removes dependencies before installing; a mapped native DLL would leave a partial tree.
   const scan = `
-    $root = $env:XP_EVOLUTION_SETUP_DEPENDENCIES
+    $root = $env:LANGVISION_SETUP_DEPENDENCIES
     Get-Process node -ErrorAction SilentlyContinue | ForEach-Object {
       $processId = $_.Id
       $_.Modules | Where-Object {
@@ -17,7 +17,7 @@ if (process.platform === 'win32') {
   let owners;
   try {
     owners = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', scan], {
-      env: { ...process.env, XP_EVOLUTION_SETUP_DEPENDENCIES: dependencies }, encoding: 'utf8', windowsHide: true,
+      env: { ...process.env, LANGVISION_SETUP_DEPENDENCIES: dependencies }, encoding: 'utf8', windowsHide: true,
     }).trim();
   } catch {
     console.error('Could not check for locked xp-evolution dependencies. Close any running xp-evolution service, then retry npm run setup.');

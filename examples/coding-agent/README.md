@@ -1,6 +1,6 @@
 # Coding Agent
 
-Import [coding-agent.xp-evolution.zip](coding-agent.xp-evolution.zip) under
+Import [coding-agent.langvision.zip](coding-agent.langvision.zip) under
 **Packages**. Bind a local model, activate the draft, and grant an empty
 dedicated directory in **Coding Workspace**. See the
 [standalone runbook](../../standalone/README.md) for Docker and optional MCP

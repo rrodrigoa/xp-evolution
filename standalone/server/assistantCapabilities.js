@@ -8,7 +8,7 @@ export const capabilityByName = name => ASSISTANT_CAPABILITIES.find(item => item
 export const validateCapabilityArguments = (capability, args) => validateAgentSchema(capability.schema, args);
 const keyPattern = /^[a-z][a-z0-9_-]{0,39}$/;
 const safeName = /^[a-zA-Z0-9_.-]{1,100}$/;
-const bearerBinding = /^XP_EVOLUTION_SECRET_[A-Z0-9_]+$/;
+const bearerBinding = /^LANGVISION_SECRET_[A-Z0-9_]+$/;
 const unauthorized = () => Object.assign(new Error('Enable and refresh this MCP connection before running its tools.'), { status: 409 });
 
 function table() {
@@ -25,7 +25,7 @@ export function normalizeMcpConnection(value, portable = false) {
   if (!['http:', 'https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password || endpoint.hash || endpoint.search) {
     throw new Error('Use an HTTP(S) MCP URL without inline credentials or query parameters.');
   }
-  if (value.tokenEnv && !bearerBinding.test(value.tokenEnv)) throw new Error('MCP credentials must use a XP_EVOLUTION_SECRET_ environment variable.');
+  if (value.tokenEnv && !bearerBinding.test(value.tokenEnv)) throw new Error('MCP credentials must use a LANGVISION_SECRET_ environment variable.');
   if (!Array.isArray(value.tools) || value.tools.length > 200 || value.tools.some(tool => !safeName.test(tool))) throw new Error('Provide an explicit MCP tool allowlist.');
   return { id: value.id, url: endpoint.href, tokenEnv: portable ? '' : value.tokenEnv ?? '',
     enabled: !portable && value.enabled === true, tools: [...new Set(value.tools)], revision: portable ? undefined : (value.revision ?? 0) + 1 };

@@ -1,9 +1,0 @@
-{
-  "baseline_digest": "sha256:b4868fe78b8d846179cc9bf4db460952b9f1ab8c82978ae26281ebe6e9d2c101",
-  "candidate_digest": "sha256:fa9ef66f7c7b7e11f2034b7139acf7028d8f80c6b789f023269cd3111ee2b720",
-  "langvision_executed": false,
-  "mode": "offline-illustration",
-  "model_calls": 0,
-  "network_calls": 0,
-  "untrusted_code_executed": false
-}

@@ -1,4 +1,4 @@
-export type AssistantSurface = "creatio" | "speculum" | "figura";
+export type AssistantSurface = "creatio" | "speculum" | "figura" | "ai";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/assistant${path}`, {

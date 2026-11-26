@@ -15,6 +15,7 @@ type AssistantState = {
   respondingClarificationId?: string;
   error?: string;
   initialize: (workspaceId: string, surface: AssistantSurface) => Promise<void>;
+  openConversation: (conversationId: string) => Promise<void>;
   refresh: () => Promise<void>;
   send: (content: string, context: any) => Promise<void>;
   cancel: () => Promise<void>;
@@ -34,6 +35,10 @@ function message(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
+let conversationEpoch = 0;
+let refreshQueued = false;
+let refreshInFlight: Promise<void> | undefined;
+
 export const useAssistantStore = create<AssistantState>((set, get) => ({
   surface: "creatio",
   profiles: [],
@@ -44,7 +49,8 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
       set({ surface });
       return;
     }
-    set({ workspaceId, surface, loading: true, error: undefined });
+    const epoch = ++conversationEpoch;
+    set({ workspaceId, surface, conversation: undefined, loading: true, error: undefined });
     try {
       const [profileResult, profileList, conversations, workspaceContextResult, workspaceSkillsResult] = await Promise.all([
         assistantApi.getWorkspaceProfile(workspaceId),
@@ -54,26 +60,52 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
         assistantApi.listWorkspaceSkills(workspaceId)
       ]);
       const conversation = conversations.conversations[0] ?? await assistantApi.createConversation(workspaceId, surface);
-      if (get().workspaceId !== workspaceId) return;
+      if (epoch !== conversationEpoch || get().workspaceId !== workspaceId) return;
       set({ profiles: profileList.profiles, activeProfile: profileResult.profile, workspaceContext: workspaceContextResult.document, workspaceSkills: workspaceSkillsResult.skills, conversation, loading: false });
     } catch (error) {
-      set({ error: message(error), loading: false });
+      if (epoch === conversationEpoch) set({ error: message(error), loading: false });
+    }
+  },
+  async openConversation(conversationId) {
+    if (get().loading) throw new Error('Cannot switch conversations while an agent is executing. Cancel or finish the active turn first.');
+    if (get().conversation?.id === conversationId) return;
+    const epoch = ++conversationEpoch;
+    set({ loading: true, error: undefined });
+    try {
+      const conversation = await assistantApi.getConversation(conversationId);
+      if (conversation.workspaceId !== get().workspaceId) throw new Error('Conversation belongs to a different project.');
+      if (epoch === conversationEpoch) set({ conversation, context: undefined, loading: false });
+    } catch (error) {
+      if (epoch === conversationEpoch) set({ error: message(error), loading: false });
+      throw error;
     }
   },
   async refresh() {
-    const id = get().conversation?.id;
-    if (!id) return;
-    const [conversation, context] = await Promise.all([assistantApi.getConversation(id), assistantApi.context(id)]);
-    if (get().conversation?.id !== id) return;
-    const responding = get().respondingClarificationId;
-    const retained = conversation.clarification?.id === responding && responding
-      ? { ...conversation, clarification: null, state: 'generating' }
-      : conversation;
-    set({ conversation: retained, context: context.context, error: undefined });
+    if (!get().conversation?.id) return;
+    refreshQueued = true;
+    if (!refreshInFlight) refreshInFlight = (async () => {
+      try {
+        while (refreshQueued) {
+          refreshQueued = false;
+          const id = get().conversation?.id;
+          const epoch = conversationEpoch;
+          if (!id) return;
+          const [conversation, context] = await Promise.all([assistantApi.getConversation(id), assistantApi.context(id).catch(() => null)]);
+          if (epoch === conversationEpoch && get().conversation?.id === id) {
+            const responding = get().respondingClarificationId;
+            const current = responding && conversation.clarification?.id === responding
+              ? { ...conversation, clarification: null, state: 'generating' } : conversation;
+            set({ conversation: current, ...(context ? { context: context.context } : {}) });
+          }
+        }
+      } finally { refreshInFlight = undefined; }
+    })();
+    await refreshInFlight;
   },
   async send(content, context) {
     const conversation = get().conversation;
-    if (!conversation || !content.trim()) return;
+    if (!conversation || get().loading || !content.trim()) return;
+    const epoch = ++conversationEpoch;
     const pendingId = `pending-user-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     set({
       conversation: appendOptimisticUserMessage(conversation, content, get().surface, pendingId),
@@ -81,26 +113,32 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
       error: undefined
     });
     try {
-      set({ conversation: await assistantApi.sendMessage(conversation.id, content.trim(), get().surface, context), loading: false });
+      await assistantApi.sendMessage(conversation.id, content.trim(), get().surface, context);
+      if (epoch === conversationEpoch) { ++conversationEpoch; set({ loading: false }); }
     } catch (error) {
-      try {
-        await get().refresh();
-      } catch {
-        // Keep the optimistic request visible when the server cannot be reached.
-      }
-      set({ error: message(error), loading: false });
+      if (epoch === conversationEpoch) set({ error: message(error), loading: false });
     }
+    if (get().conversation?.id === conversation.id) void get().refresh().catch(() => {});
   },
   async cancel() {
     const id = get().conversation?.id;
+    if (!id) return;
+    const epoch = ++conversationEpoch;
+    set({ loading: true });
     try {
-      if (id) await assistantApi.cancel(id);
-      await get().refresh();
-    }catch(error){set({error:message(error)});}
+      await assistantApi.cancel(id);
+    } catch(error) { if (epoch === conversationEpoch) set({ error: message(error) }); }
+    finally {
+      if (epoch === conversationEpoch) {
+        set({ loading: false, respondingClarificationId: undefined });
+        void get().refresh().catch(() => {});
+      }
+    }
   },
   async clearConversation() {
     const previous=get().conversation,workspaceId=get().workspaceId;
     if(!previous||!workspaceId||get().loading)return;
+    ++conversationEpoch;
     set({loading:true,error:undefined});
     try {
       const conversation=await assistantApi.clearConversation(workspaceId,previous.id);
@@ -111,16 +149,15 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
     if (!response.trim()) return;
     const conversation = get().conversation;
     if (get().loading || conversation?.clarification?.id !== clarificationId) return;
+    const epoch = ++conversationEpoch;
     set({ loading: true, error: undefined, respondingClarificationId: clarificationId, conversation: { ...conversation, clarification: null, state: 'generating' } });
     try {
-      set({ conversation: await assistantApi.clarify(clarificationId, response.trim()), respondingClarificationId: undefined, loading: false });
+      await assistantApi.clarify(clarificationId, response.trim());
+      if (epoch === conversationEpoch) { ++conversationEpoch; set({ respondingClarificationId: undefined, loading: false }); }
     } catch (error) {
-      set({ respondingClarificationId: undefined });
-      try { await get().refresh(); } catch { /* Preserve the pending decision if the service cannot be reached. */
-        if (get().conversation?.id === conversation.id && !get().conversation?.clarification) set({ conversation });
-      }
-      set({ error: message(error), loading: false });
+      if (epoch === conversationEpoch) set({ conversation, respondingClarificationId: undefined, error: message(error), loading: false });
     }
+    if (get().conversation?.id === conversation.id) void get().refresh().catch(() => {});
   },
   async saveProfile(profile) {
     const saved = await assistantApi.saveProfile(profile);

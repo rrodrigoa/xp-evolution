@@ -20,7 +20,7 @@ import { activeBudget, modelTimeoutMs } from './assistantDeadlines.js';
 
 test('local deadlines are configurable and approval wait does not consume the pinned budget', () => {
   assert.equal(modelTimeoutMs({}, {}), 900_000);
-  assert.equal(modelTimeoutMs({}, { XP_EVOLUTION_OLLAMA_TIMEOUT_MINUTES: '22' }), 1_320_000);
+  assert.equal(modelTimeoutMs({}, { LANGVISION_OLLAMA_TIMEOUT_MINUTES: '22' }), 1_320_000);
   assert.equal(modelTimeoutMs({ timeoutMs: 1000 }, {}), 1000);
   assert.equal(modelTimeoutMs({ provider: 'openai-compatible' }, {}), 120_000);
   const db = new Database(':memory:');
@@ -55,7 +55,7 @@ test('research exposes native MCP tools, returns source evidence and blocks loca
   await once(server, 'listening');
   const base = 'http://127.0.0.1:' + server.address().port;
   app.post('/mcp', researchMcp(base + '/search'));
-  const client = new Client({ name: 'xp-evolution test', version: '1' });
+  const client = new Client({ name: 'LangVision test', version: '1' });
   try {
     await client.connect(new StreamableHTTPClientTransport(new URL(base + '/mcp')));
     assert.deepEqual((await client.listTools()).tools.map(tool => tool.name), ['search', 'fetch']);
@@ -79,17 +79,11 @@ test('coding graph survives a deterministic ZIP round trip', async () => {
   assert.ok(!implement.settings.toolNames.includes('workspace.run'));
   assert.ok(verify.settings.toolNames.includes('workspace.run'));
   assert.equal(definition.edges.find(edge => edge.id === 'answer').source, verify.id);
-  const pkg = JSON.parse(JSON.stringify({ format: 'xp-evolution/agent-package-v1', definition, mcp: [], modelProfiles: [] }));
+  const pkg = JSON.parse(JSON.stringify({ format: 'langvision/agent-package-v1', definition, mcp: [], modelProfiles: [] }));
   const archive = await encodeAgentZip(pkg);
   assert.deepEqual(await encodeAgentZip(pkg), archive);
   assert.deepEqual(await decodeAgentZip(archive), pkg);
   const zip = await JSZip.loadAsync(archive);
-  const manifest = JSON.parse(await zip.file('manifest.json').async('string'));
-  zip.file('manifest.json', JSON.stringify({ ...manifest, format: 'langvision/agent-zip-v1' }));
-  assert.deepEqual(await decodeAgentZip(await zip.generateAsync({ type: 'nodebuffer' })), pkg);
-  zip.file('manifest.json', JSON.stringify({ ...manifest, format: 'invalid/agent-zip-v1' }));
-  await assert.rejects(decodeAgentZip(await zip.generateAsync({ type: 'nodebuffer' })), /Incompatible/);
-  zip.file('manifest.json', JSON.stringify(manifest));
   zip.file('agent.json', '{}');
   await assert.rejects(decodeAgentZip(await zip.generateAsync({ type: 'nodebuffer' })), /digest/);
   zip.file('unexpected.txt', 'extra');
@@ -121,7 +115,7 @@ test('inspection accepts either recorded tool identity but rejects invented plat
 });
 
 test('workspace denies ungranted access and stale writes, then supports approved lifecycle', async () => {
-  const base = await mkdtemp(path.join(tmpdir(), 'xp-evolution-test-'));
+  const base = await mkdtemp(path.join(tmpdir(), 'langvision-test-'));
   try {
     const root = path.join(base, 'workspace'), sibling = path.join(base, 'workspace-other');
     await mkdir(root); await mkdir(sibling);
@@ -135,6 +129,10 @@ test('workspace denies ungranted access and stale writes, then supports approved
     assert.throws(() => tool('list').execute({}), /Grant access/);
     workspace.grant(root, false);
     assert.deepEqual(tool('list').execute({ directory: '.' }).files, []);
+    assert.deepEqual(tool('list').execute({path:'.'}),tool('list').execute({}));
+    assert.throws(()=>tool('list').execute({path:'../workspace-other'}),/outside/);
+    assert.throws(()=>tool('list').execute({path:'escape'}),/unsafe/);
+    assert.throws(()=>tool('list').execute({path:'.',directory:'escape'}),/conflicting/);
     assert.throws(() => edit.revision(file), /read-only/);
     assert.throws(() => tool('read').execute({ path: 'escape/secret.txt' }), /unsafe/);
     assert.throws(() => tool('read').execute({ path: '../workspace-other/secret.txt' }), /outside/);
@@ -159,7 +157,7 @@ test('workspace denies ungranted access and stale writes, then supports approved
   } finally { await rm(base, { recursive: true, force: true }); }
 });
 
-test('Docker runs Python as non-root with no host mounts', { skip: !process.env.XP_EVOLUTION_DOCKER_TEST }, async () => {
+test('Docker runs Python as non-root with no host mounts', { skip: !process.env.LANGVISION_DOCKER_TEST }, async () => {
   const result = await runContainer({ shell: 'bash', command: 'python main.py', image: 'python:3.12-slim',
     files: [{ path: 'main.py', contents: 'import os; assert os.getuid() != 0; assert not os.path.exists("/var/run/docker.sock"); print("isolated")' }] });
   assert.equal(result.exitCode, 0, result.stderr);

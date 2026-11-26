@@ -1,0 +1,108 @@
+{
+  "at": "2026-11-24T18:16:55.888Z",
+  "allowlistedSources": 9,
+  "results": [
+    {
+      "id": "anthropic",
+      "status": "metadata-fetched",
+      "owner": "anthropics",
+      "repo": "skills",
+      "ref": "main",
+      "publisher": "Anthropic",
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "discoveredCount": 20,
+      "updatedAt": "2026-11-24T18:16:52.532Z"
+    },
+    {
+      "id": "openai",
+      "status": "metadata-fetched",
+      "owner": "openai",
+      "repo": "skills",
+      "ref": "main",
+      "publisher": "OpenAI",
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "discoveredCount": 44,
+      "updatedAt": "2026-11-24T18:16:52.928Z"
+    },
+    {
+      "id": "microsoft",
+      "status": "metadata-fetched",
+      "owner": "microsoft",
+      "repo": "skills",
+      "ref": "main",
+      "publisher": "Microsoft",
+      "commit": "47eb3888eb42aef074fcb617931bf6e5934e45d9",
+      "discoveredCount": 215,
+      "updatedAt": "2026-11-24T18:16:53.328Z"
+    },
+    {
+      "id": "vercel",
+      "status": "metadata-fetched",
+      "owner": "vercel-labs",
+      "repo": "agent-skills",
+      "ref": "main",
+      "publisher": "Vercel",
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "discoveredCount": 9,
+      "updatedAt": "2026-11-24T18:16:53.748Z"
+    },
+    {
+      "id": "cloudflare",
+      "status": "metadata-fetched",
+      "owner": "cloudflare",
+      "repo": "skills",
+      "ref": "main",
+      "publisher": "Cloudflare",
+      "commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
+      "discoveredCount": 24,
+      "updatedAt": "2026-11-24T18:16:54.074Z"
+    },
+    {
+      "id": "sentry",
+      "status": "metadata-fetched",
+      "owner": "getsentry",
+      "repo": "skills",
+      "ref": "main",
+      "publisher": "Sentry",
+      "commit": "a582c51ee29d0f35e6ac321340796f77d43da733",
+      "discoveredCount": 31,
+      "updatedAt": "2026-11-24T18:16:54.541Z"
+    },
+    {
+      "id": "trailofbits",
+      "status": "metadata-fetched",
+      "owner": "trailofbits",
+      "repo": "skills",
+      "ref": "main",
+      "publisher": "Trail of Bits",
+      "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+      "discoveredCount": 99,
+      "updatedAt": "2026-11-24T18:16:55.053Z"
+    },
+    {
+      "id": "remotion",
+      "status": "metadata-fetched",
+      "owner": "remotion-dev",
+      "repo": "skills",
+      "ref": "main",
+      "publisher": "Remotion",
+      "commit": "a3f4098a2afd0e13f6a6f8c8760e275f75457ea9",
+      "discoveredCount": 14,
+      "updatedAt": "2026-11-24T18:16:55.379Z"
+    },
+    {
+      "id": "community-coding",
+      "status": "metadata-fetched",
+      "owner": "Emmraan",
+      "repo": "agent-skills",
+      "ref": "main",
+      "publisher": "Community · Engineering Skills",
+      "commit": "4c2ea06aa2aba5465a0f088228283f34fc9dae5b",
+      "discoveredCount": 181,
+      "updatedAt": "2026-11-24T18:16:55.815Z"
+    }
+  ],
+  "loaded": 0,
+  "enabled": 0,
+  "warning": "Counts describe paths from pinned repository trees, not reviewed skills."
+}

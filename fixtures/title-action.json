@@ -1,5 +1,0 @@
-{
-  "action": "sandbox.extract-html-title",
-  "candidate_digest": "sha256:e9339d123f784b3614fe51d4877a72ae8e4aa47b7224666dfb9ab09fbe49fb33",
-  "inputs": {"html": "<title>Pilot evidence</title><p>Simulated local fixture.</p>"}
-}

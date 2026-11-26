@@ -5,6 +5,8 @@ import ipaddr from 'ipaddr.js';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { createBrowserResearch } from './researchBrowser.js';
+import {researchText} from './researchText.js';
 
 const tools = {
   search: { description: 'Search the public web and return titles, URLs and excerpts. Use only when research would help.', field: 'query' },
@@ -17,47 +19,75 @@ export const publicAddress = value => {
   try { return ipaddr.process(value).range() === 'unicast'; } catch { return false; }
 };
 
-async function readPublic(value, signal, depth = 0) {
+async function resolvePublicHost(host, signal) {
+  signal.throwIfAborted();
+  let abort;
+  try {
+    const canceled = new Promise((_, reject) => {
+      abort = () => reject(signal.reason);
+      signal.addEventListener('abort', abort, { once: true });
+    });
+    return await Promise.race([lookup(host, { all: true, verbatim: true }), canceled]);
+  } finally { signal.removeEventListener('abort', abort); }
+}
+
+export async function boundedResearchBody(response,{limit=512*1024,allowTruncate=false}={}){
+  const chunks=[];let size=0,truncated=false;
+  for await(const chunk of response){
+    const remaining=limit-size;
+    if(chunk.length>remaining){
+      if(!allowTruncate){response.destroy?.();throw new Error('The web response exceeded 512 KiB.');}
+      if(remaining)chunks.push(Buffer.from(chunk.subarray(0,remaining)));
+      truncated=true;response.destroy?.();break;
+    }
+    size+=chunk.length;chunks.push(Buffer.from(chunk));
+  }
+  return {body:Buffer.concat(chunks),truncated};
+}
+export async function fetchPublicResource(value, signal, depth = 0, browser = false) {
   const url = new URL(value);
   if (!['http:', 'https:'].includes(url.protocol) || url.port || url.username || url.password || depth > 3) throw new Error('Expected a public HTTP(S) URL on a standard port.');
   const host = url.hostname.replace(/^\[|\]$/g, '');
-  const records = await lookup(host, { all: true, verbatim: true });
+  const records = await resolvePublicHost(host, signal);
   if (!records.length || records.some(record => !publicAddress(record.address))) throw new Error('Private and special-use destinations are blocked.');
   signal.throwIfAborted();
   const selected = records[0];
   const response = await new Promise((resolve, reject) => {
     const request = (url.protocol === 'https:' ? https : http).get(url, {
       signal, agent: false, lookup: (_name, options, callback) => options.all ? callback(null, [selected]) : callback(null, selected.address, selected.family),
-      headers: { accept: 'text/html,text/plain,application/json', 'user-agent': 'xp-evolution Research' },
+      headers: { accept: browser ? '*/*' : 'text/html,text/plain,application/json', 'user-agent': 'xp-evolution Research' },
     }, resolve);
     request.on('error', reject);
   });
   if ([301, 302, 303, 307, 308].includes(response.statusCode) && response.headers.location) {
     response.destroy();
-    return readPublic(new URL(response.headers.location, url).href, signal, depth + 1);
+    if (browser) return { url: url.href, status: response.statusCode, location: new URL(response.headers.location, url).href, body: Buffer.alloc(0) };
+    return fetchPublicResource(new URL(response.headers.location, url).href, signal, depth + 1);
   }
   const type = String(response.headers['content-type'] ?? '').split(';')[0];
-  if (response.statusCode !== 200 || !['text/html', 'text/plain', 'application/json'].includes(type)) {
+  if (response.statusCode !== 200 || !(browser ? /^(?:text\/(?:html|plain|css|javascript)|application\/(?:json|javascript|x-javascript))$/.test(type) : ['text/html', 'text/plain', 'application/json'].includes(type))) {
     response.destroy(); throw new Error('The source did not return supported text.');
   }
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of response) {
-    size += chunk.length;
-    if (size > 512 * 1024) { response.destroy(); throw new Error('The web response exceeded 512 KiB.'); }
-    chunks.push(chunk);
-  }
-  const body = Buffer.concat(chunks).toString('utf8');
-  const text = type === 'text/html' ? body.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : body;
-  return { url: url.href, contentType: type, text: text.slice(0, 24000), truncated: text.length > 24000 };
+  const bounded=await boundedResearchBody(response,{allowTruncate:!browser});
+  return { url: url.href, status: 200, type, ...bounded };
 }
 
-export function researchCapabilities(searchEndpoint) {
+async function readPublic(value, signal) {
+  const { url, type, body: bytes, truncated } = await fetchPublicResource(value, signal);
+  const body = bytes.toString('utf8');
+  const selected=type==='text/html'?researchText(body,url):{text:body.slice(0,24000),truncated:body.length>24000};
+  return {url,contentType:type,...selected,truncated:truncated||selected.truncated};
+}
+
+export function researchCapabilities(searchEndpoint, { browser = false } = {}) {
   const searchUrl = searchEndpoint ? new URL(searchEndpoint) : null;
   if (searchUrl && (!['http:', 'https:'].includes(searchUrl.protocol) || searchUrl.username || searchUrl.password || searchUrl.search || searchUrl.hash)) throw new Error('Configure a SearXNG /search URL without inline credentials.');
-  return definitions.map(definition => ({
+  const capabilities = definitions.map(definition => ({
     ...definition, name: 'web.' + definition.name, schema: definition.inputSchema, risk: 'write', version: 1,
     preview: args => ({ summary: 'Send a public web research request', arguments: args }),
+    preflight() {
+      if (definition.name === 'search' && !searchUrl) throw Object.assign(new Error('Web search requires LANGVISION_SEARCH_URL. Use web.fetch or web.navigate for a known public URL.'), { code: 'WEB_SEARCH_UNAVAILABLE' });
+    },
     async execute(args, context = {}) {
         const params = { name: definition.name, arguments: args };
         const tool = Object.hasOwn(tools, params.name) && tools[params.name];
@@ -68,7 +98,7 @@ export function researchCapabilities(searchEndpoint) {
         let result;
         if (params.name === 'fetch') result = await readPublic(value, signal);
         else {
-          if (!searchUrl) throw new Error('Web search requires XP_EVOLUTION_SEARCH_URL. You can still use web.fetch with a known public URL.');
+          if (!searchUrl) throw new Error('Web search requires LANGVISION_SEARCH_URL. You can still use web.fetch with a known public URL.');
           const url = new URL(searchUrl);
           url.searchParams.set('q', value);
           url.searchParams.set('format', 'json');
@@ -81,13 +111,21 @@ export function researchCapabilities(searchEndpoint) {
             if (size > 512 * 1024) throw new Error('Search response exceeded 512 KiB.');
             chunks.push(Buffer.from(chunk));
           }
-          result = { sources: JSON.parse(Buffer.concat(chunks)).results.slice(0, 8).map(item => ({
-            title: String(item.title ?? '').slice(0, 250), url: String(item.url ?? '').slice(0, 2048), excerpt: String(item.content ?? '').slice(0, 800),
-          })) };
+          const results = JSON.parse(Buffer.concat(chunks)).results;
+          if (!Array.isArray(results)) throw new Error('The search provider must return a JSON results array.');
+          result = { sources: results.flatMap(item => {
+            try {
+              const link = new URL(item.url);
+              if (!['http:', 'https:'].includes(link.protocol) || link.username || link.password || link.href.length > 2048) return [];
+              return [{ title: String(item.title ?? '').slice(0, 250), url: link.href, excerpt: String(item.content ?? '').slice(0, 800) }];
+            } catch { return []; }
+          }).slice(0, 8) };
         }
         return { ...result, untrusted: true };
     },
   }));
+  const navigation = createBrowserResearch({ enabled: browser, fetchResource: fetchPublicResource });
+  return Object.assign([...capabilities, ...navigation.tools], { cleanupTurn: navigation.cleanupTurn, shutdown: navigation.shutdown });
 }
 
 export function researchMcp(searchEndpoint) {

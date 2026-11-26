@@ -25,7 +25,7 @@ export function AgentDesigner({ workspaceId, onClose, inspection, onInspectionCl
     agentDesignRequest(`/workflows?workspaceId=${encodeURIComponent(workspaceId)}`, { signal: controller.signal }).then(value => {
       let remembered;
       try { remembered = localStorage.getItem(`consilium-designer-${workspaceId}`); } catch { /* Optional preference. */ }
-      if (remembered === 'consilium-primitive' && value.activeId === 'xp-evolution-coding-agent') remembered = null;
+      if (remembered === 'consilium-primitive' && value.activeId === 'langvision-coding-agent') remembered = null;
       setCatalog(value);
       setDraft(value.workflows.find(item => item.id === remembered) ?? value.workflows.find(item => item.id === value.activeId));
     }).catch(error => { if (!controller.signal.aborted) setError(error.message); });

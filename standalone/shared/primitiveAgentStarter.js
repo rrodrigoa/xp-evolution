@@ -11,7 +11,7 @@ function populate(graph, specs, links) {
 }
 
 // Defaults are copied into ChronusDB once; saved prompts remain authoritative.
-export function starterPrimitiveAgent(name = 'xp-evolution Agent', { tools = [], skills = [] } = {}) {
+export function starterPrimitiveAgent(name = 'LangVision Agent', { tools = [], skills = [] } = {}) {
   return nativeStarter(name, tools, skills);
 }
 

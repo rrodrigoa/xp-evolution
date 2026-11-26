@@ -1,0 +1,1068 @@
+{
+  "dryRun": false,
+  "imported": 167,
+  "skipped": 14,
+  "commit": "7b6200379d20948d26af2d376fea9f448d0286fa",
+  "manifest": [
+    {
+      "path": "skills/agent-meta/architecture-designer/SKILL.md",
+      "sha256": "7db398fba9af6a1cb46b68a7b1c3e8e3e1366cfe62bb20abfdaff5c250b36e40",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/atlassian-mcp/SKILL.md",
+      "sha256": "27c635007de5b7a2ff7ec5c4b7b6c5705dc61eec508a798b307e93de57cd46e0",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/cli-developer/SKILL.md",
+      "sha256": "3fa5b83e2457be606f370fd6151ca90983bdf72e005bfe73551ef8fac683672a",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/code-documenter/SKILL.md",
+      "sha256": "2d91b9634b17daf59e1aae24cf51a09c9b986ae3d4fdedeb8d93b1dcaa97d97e",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/context-engineering/SKILL.md",
+      "sha256": "ca3e50a41e4c59661deb8f25a63a330e5300e0c90483622f2e28fa6f85f45db4",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/doubt-driven-development/SKILL.md",
+      "sha256": "e40536830468337135dcd50471ea6688830c9277a11903fee019abce92a71999",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/feature-forge/SKILL.md",
+      "sha256": "5af2c3fb5f9946f61c893f6105b6baf1a58a02d32e00f8c75c06c7fa2c80af46",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/forward-deployed-engineer/SKILL.md",
+      "sha256": "ecac8d53e650ed9d46aefbfb1e6834595ba5d02b834c4af109e8e81df34c4cd4",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/fullstack-guardian/SKILL.md",
+      "sha256": "ba255a017ed411aba245494911eaf991423b2b894854a154bab3453dce2beec4",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/idea-refine/SKILL.md",
+      "sha256": "68d70569637b5b406a5430eb2dd553095446f386d4e53c3e9848bfa64729ea0c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/incremental-implementation/SKILL.md",
+      "sha256": "121152f32f80bee9a1efe5c91da89d9994db5b92839a7684006e2000c78b8c18",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/interview-me/SKILL.md",
+      "sha256": "f1239ec43838a3bd7feb76995906162ea2c8c4f888480b4916da3e6c817045d1",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/legacy-modernizer/SKILL.md",
+      "sha256": "394e9bc11b7f9a1cb94feb14ed204c29f7967415665c6a2484bbd693e89e97fb",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/loop-orchestrator/SKILL.md",
+      "sha256": "2b51e30015676c59e7c3349dc3180762ff6a00356090c2e8413b49f84e1c4d21",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/markdown-for-agents/SKILL.md",
+      "sha256": "722a09d55aab6fedfaa6a4b00984c25b83916ab6a7d33514262c0a16b3a11d0f",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/mcp-developer/SKILL.md",
+      "sha256": "9c8d7427820769fa324651ae40764065ee34f0328ca6638c90c05524c19e8f3d",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/open-source-project-maintainer/SKILL.md",
+      "sha256": "7f38523b8cac19b2cb15a797deb925356a579b1eb920b3962aa8cbb68b64746e",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/planning-and-task-breakdown/SKILL.md",
+      "sha256": "05ee462493f613d109cdb48992902ffb6377a0e4602b43560e4422c6b1a7f1b1",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/prompt-engineer/SKILL.md",
+      "sha256": "65e8c150ba0b9ee0b671ca9203854d0ad7940a9f76c2be7cc7f50005469ae925",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/repository-foundation-scaffold/SKILL.md",
+      "sha256": "a8e770c3e31e7359e3fa457482d93bee254353f3130c8f553a42e233e4c04c1d",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/requirements-analysis/SKILL.md",
+      "sha256": "f74c8e5cc23016b0a1facb40e51459eb889e8a6f23a797a7f78cf89d742d1b95",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/sdlc-workflow/SKILL.md",
+      "sha256": "fa6ae1df90a92e83f2d4963b15744590680b912daf973fd68def77ce169b66e6",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/source-driven-development/SKILL.md",
+      "sha256": "b91b4698a996d01901b6885bcb907ec29c9f4cf8f9ebf761d192e7e5d00bb718",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/spec-miner/SKILL.md",
+      "sha256": "51bc6b96404e86e1605a17769da74a6cf7346a5d9e2323373d1682d637e9427b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/technical-writer/SKILL.md",
+      "sha256": "85405be022b44e350995542c0532145debb8f40e4d5d879b7c8b35a988e4f5f5",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/the-fool/SKILL.md",
+      "sha256": "e57f92fe9ff37867e79cbed440938007262dd66d9182bb4073fd8246da31aec6",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/agent-meta/using-agent-skills/SKILL.md",
+      "sha256": "00343c481e14b422cab8f0c95589cd66568d00d9b2619522f531cb7d684c9b53",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/ai-ml/django-expert/SKILL.md",
+      "sha256": "759c6af3da966333ba2b67707c6e410b7a506709e9c924fa8c3cb1df668c85a5",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/ai-ml/fastapi-expert/SKILL.md",
+      "sha256": "fb11b40659e4a1be1b230786fe00f5892bfb72db499e7dda6c40a99e2cdcc78b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/ai-ml/fine-tuning-expert/SKILL.md",
+      "sha256": "fa27b1a369b1ebee2bd407796f28a9e97e2fd266ab5b37aae16635fa6a79862c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/ai-ml/ml-pipeline/SKILL.md",
+      "sha256": "76e40a5b127d1adc8ab0ff2536a6ae36701b60f3f2e8b590b911a721427ae1cb",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/aframe-webxr/SKILL.md",
+      "sha256": "659395a1fa561386e13f18117e489d9c5584644a689b5a816574ba58ca548a84",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/animejs/SKILL.md",
+      "sha256": "e6be69b648ed214f8f62d79a3134e82ebb8fa07ca6be3b594f2c0c9f80d8d0d1",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/barba-js/SKILL.md",
+      "sha256": "de380a9fd73f1e6e4ce7621d42cd5b32b25ba8a4fa03c0e16d15c8eec275a24f",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/game-developer/SKILL.md",
+      "sha256": "e229306a0f7c8b58679dbbe186007c7e5dfa24bb21b3edc6eb27b385425caf4a",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/gsap-core/SKILL.md",
+      "sha256": "7d44f1a8b9f9a6acc809f224e3a4cf1befb14a075324539f93aff31cb2f4ebbf",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/gsap-frameworks/SKILL.md",
+      "sha256": "c0edf9ba77bb42bbda5b1302ae2942e43c57ad0a31b7745de95af76a37f2a1c8",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/gsap-performance/SKILL.md",
+      "sha256": "8d634603426f694d578d31b5e2946a5e001407eb5938b425f76218228f5e5537",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/gsap-plugins/SKILL.md",
+      "sha256": "a8e4f0af78b8a1ee70dd7cb6f5a833868fba41f77d14fe41a287ba4ece176f99",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/gsap-react/SKILL.md",
+      "sha256": "664916b22bdf5ed9b1ca30820d96300d18d6182554f510e93c7130cc9042ff5c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/gsap-scrolltrigger/SKILL.md",
+      "sha256": "4a89f81cef6ae7b956b03c6ebe639dfacb40daaa8d0f038774e9ab91af92df92",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/gsap-timeline/SKILL.md",
+      "sha256": "4da5bc8d6f5ff68350d6d795864d9cb48824fc0d31353138eb45b8292251f29c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/gsap-utils/SKILL.md",
+      "sha256": "e381d44a0db667e753766171059a915a8b4c422c14fa1e72808ec49e46281f42",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/lottie-animations/SKILL.md",
+      "sha256": "ee10258e4b33949eacf174dce571096eb28724021fb416c67d7755ae2909c961",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/microinteractions/SKILL.md",
+      "sha256": "cf181b74a9d05789748cba9fda4ba4f68d4c8e4a5591a363d7ec40a794729ede",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/motion/SKILL.md",
+      "sha256": "3060afecb4144363262f7cd6ae6ede3daa912e8007bda67fa0b05cb30550a5f0",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/pixijs-2d/SKILL.md",
+      "sha256": "124a01bd51530f150660f811f3d5b491b21ff0056ce9cc003e9e8820faf1ccb0",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/pixijs-2d/pixijs-assets/SKILL.md",
+      "sha256": "705cc8fc19ad8578b89ad9708f0945ce4fa293feabcf9a6e92d06c00340d858f",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/pixijs-2d/pixijs-core-concepts/SKILL.md",
+      "sha256": "8579c072a7402d2097c2bbd2103c2b5c3dd4a337a8f161d260206107a5ca1f2b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/pixijs-2d/pixijs-events/SKILL.md",
+      "sha256": "df07df43673ee9e2e0fc7d29e2beaad84f29aeeeb968bd598b4180af7ee3dc65",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/pixijs-2d/pixijs-filters/SKILL.md",
+      "sha256": "574a0111f346a618f93595cb4ec0c85d3caf69a857edb0061445072059c02600",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/pixijs-2d/pixijs-scene-container/SKILL.md",
+      "sha256": "f5c7d63a9ddbcc22a4833e42ba2346acb998fb4225a42e2832469821134ded76",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/pixijs-2d/pixijs-scene-graphics/SKILL.md",
+      "sha256": "df5ebb05bd6e0ec2411efa0ae0e6f42d3be94e0f0ccf20d7c91951616ee83589",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/pixijs-2d/pixijs-scene-sprite/SKILL.md",
+      "sha256": "5469a3c2460ae48cb34c1badf5c4f5c89ecf106724fcbc3d0a6163dc52b57579",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/pixijs-2d/pixijs-scene-text/SKILL.md",
+      "sha256": "0e281104f8ac3c251d411c806c19f2a8eb957a1a6df763d386d5be4a57e83b9c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/pixijs-2d/pixijs-ticker/SKILL.md",
+      "sha256": "b1903a84a17a33fb6523ff63c77d38dce3bab54be50f9bbd15feaa205a6f90b3",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/playcanvas-engine/SKILL.md",
+      "sha256": "95ebea86b177c46dc36d7781b520763d2cee90a83ea700e3eead8beb8bbd1a76",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/react-spring-physics/SKILL.md",
+      "sha256": "190286b7d5c7e3036a4d66c8567f4f0f4c7ef82334210b74526e4aa0395345dc",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/react-three-fiber/SKILL.md",
+      "sha256": "d884bf9127caa21ca63a49c4f93beb7368243b7ab91af7fb6029cf3961536104",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/steve-jobs-design-review/SKILL.md",
+      "sha256": "3c4b7feaf3a48447a1cb3430b21dca6377712da3c93a001cb89dc4fc408805f6",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/animation-webgl/threejs-webgl/SKILL.md",
+      "sha256": "21593c528ff925b10ad063e119f5a7ef495e30b0c34cbf274cf73792ed97269f",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/api-design/SKILL.md",
+      "sha256": "4183b0dbf8271108590ffdd61ebce8ba00c35c18a0faeceabb7e540a72a603b8",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/authentication/SKILL.md",
+      "sha256": "3514f60fa2514056c4736c5611c73c6ce4b3a9e41a1b3601120c2a53abaeaf0a",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/backend-core/SKILL.md",
+      "sha256": "cba7e51fd1ed29fcbe9a245ecb751762b4992f154a73f5d2a969081843c6fad8",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/backend-craft/SKILL.md",
+      "sha256": "1ec93608d17a1ab371425a3c5d4a580386a38a47129b1010865531997ff7dd71",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/caching/SKILL.md",
+      "sha256": "bb810fbfabe4fea5b2361234f1f77aa75a3e4840dce6bd24946089e504653c7d",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/dpdpa-compliance/SKILL.md",
+      "sha256": "d730895e137f6be22f081c8801b5f889a3e436ae7dc9ef21adec90f2e0c36545",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/express/SKILL.md",
+      "sha256": "36b05c98ab604e7fe26e500e0485a2a6d985880163b1f5aa5bbfe734ced2ccc5",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/fastify/SKILL.md",
+      "sha256": "86fc01553cd5c63ae5703ec067f6c07fc757578430c182bd3a955c32e2885124",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/file-storage/SKILL.md",
+      "sha256": "fe0dadd69ede4f96a21c248193b21493968defb53aab6a8b3e4620fe6a70e955",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/graphql-architect/SKILL.md",
+      "sha256": "16a0d7a3e238ef484544db0f2e8755c6547d8ec033c187045916074f12d55ee5",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/integrations/SKILL.md",
+      "sha256": "5f2d1fbfbd3bca58f07c2b23762d02ff5f2318f01a371e89d6ed0905f5e5a911",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/messaging/SKILL.md",
+      "sha256": "64e78f7245ec8f73300626afae0261285ec975158453d3f9b797e44b20a70e14",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/microservices-architect/SKILL.md",
+      "sha256": "020048119ac81b9d4b4a23fc9272502fa71a89a476b628e2adac38ffd17efe26",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/nestjs/SKILL.md",
+      "sha256": "13a2ba2ccf3a983189fd2c29d297b8dcd1d23f554bb291df836e8474b745d71a",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/node/SKILL.md",
+      "sha256": "5f6bf0aeace59b8dc1bda153caaecc0e9dba590a9adb9049c2755d92f02b8569",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/salesforce-developer/SKILL.md",
+      "sha256": "4dbbcd901dbb3581569cc3762356cf1af6be88c6932965782d6293d7eb3c6411",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/spring-boot-engineer/SKILL.md",
+      "sha256": "74f8ca9bfe5a8b1ee41edd14c481f1cdc2b5698d409a9574b3a39fb77425f794",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/backend-apis/websocket-engineer/SKILL.md",
+      "sha256": "aae2f9be570739f62aa364de21ff94e6e3fffff064376551ed9f209b980e7f4e",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/creative-web-design/creative-interactions/SKILL.md",
+      "sha256": "adbfe06c006e0b836a1bd992bdd99798abb9846a003734dcd0fb2302ff32a9a6",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/creative-web-design/creative-library-selector/SKILL.md",
+      "sha256": "ff10e2cf011fd04e9ed7c1e2f8de4a4fb77b4e1e85d88ec00bd154f94b07ec9c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/creative-web-design/creative-motion-scroll/SKILL.md",
+      "sha256": "4613bedae8f0df039ab124e0ef3f70442935193ee7078e18dbd1134d1dcc26f9",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/creative-web-design/creative-web-orchestrator/SKILL.md",
+      "sha256": "2659635ccd69f1603312cfbf2b972791624aef916633316c7586c9789dc72b85",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/creative-web-design/creative-web-performance/SKILL.md",
+      "sha256": "45a6f09c89a2a2fb312d419ddf6624e6673a413551878cbc2cf298ff8576cc91",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/creative-web-design/creative-webgl-shaders/SKILL.md",
+      "sha256": "cdb17b2e74217315a434b924fe4aed4eb21ce3898b6a952f4fef008dbb27bf1f",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/databases-data/database-architecture/SKILL.md",
+      "sha256": "d18bf10d292eecc4b14ed5b4463b2a815e958c69b32fddfbadb025c38757516f",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/databases-data/database-optimizer/SKILL.md",
+      "sha256": "c6df5bcd1b623ee9f76d43c7bcbfcd7b8cdd187ece43c95748f5edc2c5aed83b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/databases-data/database-performance/SKILL.md",
+      "sha256": "918c6ffb20b5444af7af65d53e834f201ad29a6a71396dd53eb174043f1127fd",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/databases-data/pandas-pro/SKILL.md",
+      "sha256": "4764c7b15ceaf47fc62b4bfd58bb9ad536cb38eacc8a8e10c73475d23b60fa11",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/databases-data/postgres-pro/SKILL.md",
+      "sha256": "45fccb9fe482ebf446a3a99457f9578c068f5f4af7c14f127f15897e39ed6964",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/databases-data/rag/SKILL.md",
+      "sha256": "3f4c56423983a4b772899e36f0b6e7ace37b532025d59e76bc0d28732638095d",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/databases-data/spark-engineer/SKILL.md",
+      "sha256": "b8b52c666587fd9c8d1841fd5fa8a732497fa6140f37fa15a7c3e91a5a33a5a7",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/databases-data/sql-pro/SKILL.md",
+      "sha256": "a96e2b467866a8e06ab63a8a2acac9e17c4077646c9058241afc466f55a8f234",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/design-ux/design-everyday-things/SKILL.md",
+      "sha256": "49c0358644b2b74c5baa28b417d4de587095887b784d83a2803c09d3e908264a",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/design-ux/high-converting-portfolio-builder/SKILL.md",
+      "sha256": "646f6f80c2c16717de77630f19634a8661c352eaf83f7c36bc17c482ca6a5235",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/design-ux/product-architecture/SKILL.md",
+      "sha256": "e62906dc0cf7b5fb9e62fb1d5b5bfee398fefcb8feccf2072816cc0f48503228",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/design-ux/refactoring-ui/SKILL.md",
+      "sha256": "4c6be816972364e8a3f801abc4d85172d2eecda2108e69b57c405ed18142ccb6",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/design-ux/top-design/SKILL.md",
+      "sha256": "676c4b2083f395378741e398decbfb2595eade5aed374e3612abafdfed60288e",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/design-ux/ui-ux/SKILL.md",
+      "sha256": "8a3ad8ebb3eb1a70e6b39738d14d51be1ac60b5ef3682af631f5e69359073a3d",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/design-ux/ux-heuristics/SKILL.md",
+      "sha256": "db862acd578767f3588bd69b8b578f164ee353953f451ad463cad1e018cb5f6e",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/design-ux/web-typography/SKILL.md",
+      "sha256": "eb683ef7fb3f5abfe219e2fa6bba2f49ac711703568da0ee8256dc65e3e48148",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/devops-cloud/chaos-engineer/SKILL.md",
+      "sha256": "f782796b64539781745085076907defa2d4e291f0a7fd683bffc0bad4ad27a57",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/devops-cloud/cloud/SKILL.md",
+      "sha256": "f41f08b2dd93ab797ceb5bc59a838a84e51dd787885c9001c61fda08d50d7286",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/devops-cloud/devops/SKILL.md",
+      "sha256": "3a4d4322b44bf1a2cc9ed49405a287c8b127968dfe7b6f0ffdd412941d79a1ea",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/devops-cloud/embedded-systems/SKILL.md",
+      "sha256": "43ef9f418a2c573f53fe401fb9cea8e2f82378033fa8939165770a6a145ddc58",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/devops-cloud/github-actions-engineering/SKILL.md",
+      "sha256": "602457d9da8709af514e2ef0d8b717bac9520ddb4ca22ef83591af186a15e7fd",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/devops-cloud/kubernetes-specialist/SKILL.md",
+      "sha256": "7633c22d9d7a2a19b91f57966d8b3995c9e86ade02b36485a54c97242454900d",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/devops-cloud/monitoring/SKILL.md",
+      "sha256": "270194b1c0553d5d709b8310caeb2d4e9122482b78159dc503902e3d328c1587",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/devops-cloud/saas-production-engineering/SKILL.md",
+      "sha256": "a2c915c8bb853ce99dcba240a9d1710713cebeef2c9a2d681e5c455f48b85a2f",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/devops-cloud/scalability/SKILL.md",
+      "sha256": "952e3b084a1164dba8c4e70a8710165b62b4d1d938fa1377210cda3cb7f1c61b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/devops-cloud/secure-code-guardian/SKILL.md",
+      "sha256": "67501125943fa1b88b1630c8d410eb5254bc8a9ee9c305be9dccf84438a934e4",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/devops-cloud/security/SKILL.md",
+      "sha256": "92d4283fc01e6daef0e28d9801b6e6303186f315863c2cfd3bb975d365a7801a",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/devops-cloud/security-baseline/SKILL.md",
+      "sha256": "c5ddaab8f9820e56e83a2acad345b434129486b8ddb613beef5e7920af889cc0",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/devops-cloud/sre-engineer/SKILL.md",
+      "sha256": "c1d78890f232e69448ea7badbe82db3f63f3da579444a951dd9bec1bd9b4d5e5",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/devops-cloud/terraform-engineer/SKILL.md",
+      "sha256": "f1cda1e3effe2b72cc53b87855218d1d0432790dd2eb7295bce67a59110d65d4",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/devops-cloud/version-control/SKILL.md",
+      "sha256": "8c5d7159450bcd9f5fe0229c3c1c00c3bcc08df7b5acdfed24d0791430e7193f",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/angular/SKILL.md",
+      "sha256": "e7d9d8ba284ea09544d5d23c898f33bb9256edf03a41b32b2027beb19497ebb5",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/flutter-expert/SKILL.md",
+      "sha256": "512cdd2730dd937aba7f993addf813195c708e361cde31252c35aab3678b7069",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/frontend-core/SKILL.md",
+      "sha256": "4eaf470839833b27584634553f9e21165631be08eab2ea7e19d1bda375215f15",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/frontend-craft/SKILL.md",
+      "sha256": "8dafb4230713f1e0a4c3f939bcffb3ba8cd093d63c3412b702098e1371cc3842",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/frontend-performance/SKILL.md",
+      "sha256": "958528b69e43d3727250a65b284480a055c3ecfb8a987f71da54a06901fa3d97",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/high-perf-browser/SKILL.md",
+      "sha256": "7f177b3660b4184d4a45e6f95f277cc9fa7a89f7e3c08cf40cd1c0b3ce09ebaa",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/nextjs/SKILL.md",
+      "sha256": "960fb97525715be226b9ec52afdfe71cba9a491a288ef9c2334e1c2dfe88115e",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/nuxt/SKILL.md",
+      "sha256": "8f04daadb4aa18b2a0c01a907acfa5bb12976688742d369e4ced5b94146bda66",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/react/SKILL.md",
+      "sha256": "67f1c07f4b51bcda3cae0b747052223538601f25205543d651bd88c5f1bf6943",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/shadcn/SKILL.md",
+      "sha256": "e39871b64b1ba34f1aefc50ffea1b162c5a0750bc42a9ba54282ac503534429b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/svelte/SKILL.md",
+      "sha256": "d0c171d1b625924e1575bfb3132c452a7998a735bea2566a12c66e33e8f8d4c0",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/tailwind-css/SKILL.md",
+      "sha256": "ae7f248a34be77678b06a08f1207f067bcd075e7a986bcd4abd07fc9adef283c",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/typescript/SKILL.md",
+      "sha256": "29c3563ebb77968143b7c0dbacd559a3ab4be93ed40b9e7e23455c28b66ec70b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/vite/SKILL.md",
+      "sha256": "f9352d9b6925bed75c549a22ffe6ade927d4c396124d3e4ff8162206cd135230",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/vue/SKILL.md",
+      "sha256": "670fa4c35af47acbdb5c658be01b27d0f1f3a71b9c3f9e84554140fc0551d0d0",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/vueuse/SKILL.md",
+      "sha256": "0d681adc15a631d33d2aec9fa395f023ec93ecc0b2542b58ff4fe70f915987d7",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/frontend-ui/webflow/SKILL.md",
+      "sha256": "0a69aaeb03ecc75aad65d25a5a402189aaed9c4580a599b56fc47f2cc045ca25",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/languages/cpp-pro/SKILL.md",
+      "sha256": "b28377cf1470c86ac5079a7a36780ef8adc0201406891ad32c8684d250bd4fd0",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/languages/csharp-developer/SKILL.md",
+      "sha256": "1a288f5dff8a627b0de3000ec089bc98a06e99f38e4531f43ab453cbf9209423",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/languages/dotnet-core-expert/SKILL.md",
+      "sha256": "c754f55ced9a4776b4d1f543a91fa74d771b6b539e527c3648e103e0b239e1eb",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/languages/golang-pro/SKILL.md",
+      "sha256": "6ae2c5bfcdee4d14bc2ba25e2d55727d92dff7ec47d2bca113a5a465ac50c1ed",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/languages/java-architect/SKILL.md",
+      "sha256": "afba0fbefcea621809f8e70526204d3c50a8d47c82e7ef97ba22cc59c919bc74",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/languages/javascript-pro/SKILL.md",
+      "sha256": "104b9103d6ff2359aacc7b37120268221f853e6b2110fde78076cde500afb130",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/languages/kotlin-specialist/SKILL.md",
+      "sha256": "7965c5587ff42fd97570001381a56ef509449cfa71b90b15da8a17be17c441b6",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/languages/laravel-specialist/SKILL.md",
+      "sha256": "864a7df94e42c43cebc038b34192448891b2a6466e8d4daf379bca41a74249f7",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/languages/php-pro/SKILL.md",
+      "sha256": "cb3baaf21f699ca0f3fba0387e7af161f14bfa2f6bf8d9676db85d7bcc5d966b",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/languages/python-pro/SKILL.md",
+      "sha256": "b6183e3b4289c51b9b7f5e619fa2da492e587652bf659f5ec7c86252c685d662",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/languages/rails-expert/SKILL.md",
+      "sha256": "a4e86071fbd4a47b6bd2f3dbc3260c71926067036dc67d974568caa2a90a7b89",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/languages/rust-engineer/SKILL.md",
+      "sha256": "261cb535487d45b98d7015348694278799871f1fe524a7df4b643ad1547b1860",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/languages/swift-expert/SKILL.md",
+      "sha256": "af18a3963ccc67422651560aa4c3a52cacb200864263426a9b6238c01eabea91",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/marketing-growth/bulkpublish-social-publishing/SKILL.md",
+      "sha256": "e8a98c7e3a55b19f70d601042b78062226e60e1dccabe6373ca11f8e21dcabf3",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/marketing-growth/contagious/SKILL.md",
+      "sha256": "92701615e40455c0adf4a33c976c123d9d9cbdd98472e6a08b1468081fb9f8ca",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/marketing-growth/cro-methodology/SKILL.md",
+      "sha256": "3c04693be814f08d71473712283df77b6e40225dc683ce907dd37ebee20db4ab",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/marketing-growth/grow-website/SKILL.md",
+      "sha256": "0f44cc0000e20159fd918bd9442f1d4aaf12ef9c623d0bf3b7d9c3360f6414e2",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/marketing-growth/hundred-million-offers/SKILL.md",
+      "sha256": "2107e2376b1ee04f5dc23f348f63f395d50646301f6eaee1cbf4dd71a4ad9c40",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/marketing-growth/influence-psychology/SKILL.md",
+      "sha256": "0bbebd290877ced76f493242c02bf4ac52eadea16116dde7f35a2a7d21ac39f3",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/marketing-growth/made-to-stick/SKILL.md",
+      "sha256": "3a74cd168923b1a7fbda52776f2aa0799492453c799aa058cf4a2c69c501c692",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/marketing-growth/one-page-marketing/SKILL.md",
+      "sha256": "8d6ea1bf7a6478bf96d43a86ae21e87f86db22b5f11a5983dd84aa4618e0436d",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/marketing-growth/scorecard-marketing/SKILL.md",
+      "sha256": "8847511d56e85f77100ee53e490bb32fe6e4334df82e88795f1f0881f9661070",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/marketing-growth/seo/SKILL.md",
+      "sha256": "2933ba01b5b019d9c7e5ac1c0704e51033edac732779ccf0f47e7450e30e4736",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/marketing-growth/shopify-expert/SKILL.md",
+      "sha256": "06ab45bd47c328a470836238ac257d5872a23e47c1478b05e688d63fff99e2d8",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/marketing-growth/storybrand-messaging/SKILL.md",
+      "sha256": "3a2b03d3b313e61e7a5c307b93e7b77fc2758c2928ee68be16c6c4676c4d6e36",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/marketing-growth/wordpress-pro/SKILL.md",
+      "sha256": "10827006c8c706601abc7c14941f2739db3adfa3c0f1a545e8915d71bd4f72ba",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/testing-quality/browser-testing-with-devtools/SKILL.md",
+      "sha256": "5c10f5e6ad5d2429eccec9affe04b5e9adff906dfc160e3473b88890d5207f59",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/testing-quality/change-friendly-code/SKILL.md",
+      "sha256": "674d252be65c7a15e242400a9553b5a9c594c00b6cda27238e10a15002219704",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/testing-quality/code-reviewer/SKILL.md",
+      "sha256": "86b4fc6669ea82834f433617dd617ed1011cf7af5f3855c8d759b95690ac1e2a",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/testing-quality/code-simplification/SKILL.md",
+      "sha256": "da75a77fbe6f7cc2fad1643d4940b7ac1daa8eee127649fb0ad54dca383fa4b3",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/testing-quality/debugging-wizard/SKILL.md",
+      "sha256": "09d4adc6c5cf2dc746c1d96447fb3831be53113c7b0dc0c294dc81e4337d11c5",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/testing-quality/playwright-expert/SKILL.md",
+      "sha256": "8e5603c8742a86d77c867cb5865aeb88277aa8f25bf19f5c48a0e3990e807047",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/testing-quality/test-master/SKILL.md",
+      "sha256": "5dc801349ce74fc94fb5f46c465c693d7bbacc7a41c503c40a1d52651b85d697",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    },
+    {
+      "path": "skills/testing-quality/testing/SKILL.md",
+      "sha256": "261a7709e51ae7e0d39b328044b9bec13cf851751629c00ae1c9a9aadef47f05",
+      "license": "MIT",
+      "licenseProof": "local:LICENSE"
+    }
+  ],
+  "skipReport": [
+    {
+      "path": "skills/animation-webgl/babylonjs-engine/SKILL.md",
+      "reason": "Agent Skills description must contain 1–1000 characters."
+    },
+    {
+      "path": "skills/animation-webgl/pixijs-2d/pixijs-application/SKILL.md",
+      "reason": "Agent Skills description must contain 1–1000 characters."
+    },
+    {
+      "path": "skills/design-ux/create-website/SKILL.md",
+      "reason": "Agent Skills description must contain 1–1000 characters."
+    },
+    {
+      "path": "skills/frontend-ui/webflow/cms-best-practices/SKILL.md",
+      "reason": "Invalid Agent Skills name."
+    },
+    {
+      "path": "skills/frontend-ui/webflow/cms-collection-setup/SKILL.md",
+      "reason": "Invalid Agent Skills name."
+    },
+    {
+      "path": "skills/frontend-ui/webflow/component-scaffold/SKILL.md",
+      "reason": "Invalid Agent Skills name."
+    },
+    {
+      "path": "skills/frontend-ui/webflow/custom-code-management/SKILL.md",
+      "reason": "Invalid Agent Skills name."
+    },
+    {
+      "path": "skills/frontend-ui/webflow/deploy-guide/SKILL.md",
+      "reason": "Invalid Agent Skills name."
+    },
+    {
+      "path": "skills/frontend-ui/webflow/figma-to-webflow/SKILL.md",
+      "reason": "Invalid Agent Skills name."
+    },
+    {
+      "path": "skills/frontend-ui/webflow/local-dev-setup/SKILL.md",
+      "reason": "Invalid Agent Skills name."
+    },
+    {
+      "path": "skills/frontend-ui/webflow/pre-deploy-check/SKILL.md",
+      "reason": "Invalid Agent Skills name."
+    },
+    {
+      "path": "skills/frontend-ui/webflow/site-audit/SKILL.md",
+      "reason": "Invalid Agent Skills name."
+    },
+    {
+      "path": "skills/frontend-ui/webflow/troubleshoot-deploy/SKILL.md",
+      "reason": "Invalid Agent Skills name."
+    },
+    {
+      "path": "skills/marketing-growth/improve-website/SKILL.md",
+      "reason": "Agent Skills description must contain 1–1000 characters."
+    }
+  ]
+}

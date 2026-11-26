@@ -1,0 +1,43 @@
+/* Code Mode execution as a step-connected activity in the VS Code dark timeline. */
+.lv-code-mode-card{--cm-border:#343b4a;--cm-purple:#bd9ce9;--cm-muted:#95a1b5;display:flex;gap:12px;position:relative;
+  margin:10px 0;padding:16px 15px 14px 10px;background:#191f2a;color:#d5ddea;border:1px solid var(--cm-border);border-radius:12px;
+  box-shadow:0 2px 18px rgba(0,0,0,.17);font-size:13px;animation:cm-appear .26s ease-out both}
+.lv-code-mode-rail{flex:0 0 29px;display:flex;justify-content:center;position:relative}
+.lv-code-mode-rail::after{content:"";position:absolute;top:32px;bottom:-16px;left:14px;border-left:1px solid #3b4360}
+.lv-code-mode-symbol{position:relative;z-index:1;display:grid;place-items:center;width:30px;height:30px;border:1px solid #514372;
+  border-radius:9px;color:var(--cm-purple);background:linear-gradient(150deg,#38264e,#27243c)}
+.lv-code-mode-main{min-width:0;flex:1}
+.lv-code-mode-title{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:2px 0 8px}
+.lv-code-mode-title>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.lv-code-mode-title strong{font-size:13px;color:#ede2ff;letter-spacing:.01em}
+.lv-code-mode-secondary{font-size:11px;color:var(--cm-muted)}
+.lv-code-mode-state{display:inline-flex;align-items:center;gap:5px;font-size:11px;white-space:nowrap}
+.lv-code-mode-state.is-success,.lv-code-mode-state.is-completed{color:#80d6a5}.lv-code-mode-state.is-warning{color:#eabf77}.lv-code-mode-state.is-failed{color:#ffa29c}
+.lv-code-mode-pills{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.lv-code-mode-pills span{display:inline-flex;gap:5px;align-items:center;border-radius:5px;background:#252c39;
+  border:1px solid #333c4c;padding:3px 7px;color:#abb9cf;font-size:11px}
+.lv-code-mode-source,.lv-code-mode-steps,.lv-code-mode-logs{margin:7px 0;border:1px solid #303b4b;border-radius:7px;overflow:hidden;background:#171d27}
+.lv-code-mode-source>summary,.lv-code-mode-steps>summary,.lv-code-mode-logs>summary{display:flex;align-items:center;gap:7px;
+  padding:8px 10px;cursor:pointer;list-style:none;color:#c1c9d6;font-size:12px;font-weight:500;background:#222b37}
+.lv-code-mode-source>summary svg:last-child,.lv-code-mode-steps>summary svg:last-child,.lv-code-mode-logs>summary svg:last-child{margin-left:auto;transition:transform .18s ease}
+.lv-code-mode-source[open]>summary svg:last-child,.lv-code-mode-steps[open]>summary svg:last-child,.lv-code-mode-logs[open]>summary svg:last-child{transform:rotate(180deg)}
+.lv-code-mode-code-header{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid #2d3644;color:#92a2b8;font-size:10px}
+.lv-code-mode-code-header button{display:inline-flex;align-items:center;gap:5px;background:#293346;color:#b9d7ef;border:1px solid #3d4d61;border-radius:5px;padding:3px 6px;cursor:pointer}
+.lv-code-mode-code,.lv-code-mode-logs pre{margin:0;padding:12px;overflow:auto;max-height:340px;color:#bde1ec;font-family:Consolas,'Cascadia Code',monospace;
+  font-size:11px;line-height:1.65;white-space:pre;tab-size:2}
+.lv-code-mode-steps ol{list-style:none;margin:0;padding:4px 10px 8px 14px}
+.lv-code-mode-steps li{display:flex;align-items:flex-start;gap:9px;position:relative;padding:8px 0 8px 0;min-height:39px}
+.lv-code-mode-steps li:not(:last-child)::after{content:"";position:absolute;left:7px;top:27px;bottom:-7px;width:1px;background:#3c485c}
+.lv-code-mode-step-marker{position:relative;z-index:1;flex:0 0 15px;color:#71cd9c}
+.lv-code-mode-steps li.is-failed .lv-code-mode-step-marker{color:#ed8e88}
+.lv-code-mode-step-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lv-code-mode-step-body strong{font:500 11px/1.4 Consolas,'Cascadia Code',monospace;color:#c3dcf1;word-break:break-all}
+.lv-code-mode-step-body small{color:#8597ac;font-size:10px}.lv-code-mode-step-body p{margin:3px 0;color:#ffa39d}
+.lv-code-mode-trace{display:flex;align-items:center;gap:4px;background:transparent;border:0;border-radius:4px;padding:3px;color:#88b5e1;cursor:pointer;font-size:10px}
+.lv-code-mode-provenance{display:flex;gap:6px;align-items:flex-start;margin-top:10px;font-size:10px;color:#8390a5}
+.lv-code-mode-provenance svg{flex:0 0 13px;margin-top:1px}
+.lv-code-mode-error{padding:8px 10px;color:#ffb4ae;background:#422b33;border:1px solid #75414e;border-radius:6px}
+.lv-code-mode-card :is(button,summary):focus-visible{outline:2px solid #7ba8e9;outline-offset:3px}
+@keyframes cm-appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){.lv-code-mode-card{padding:10px 9px}.lv-code-mode-title{flex-wrap:wrap}.lv-code-mode-secondary{display:none}.lv-code-mode-trace span{display:none}}
+@media(prefers-reduced-motion:reduce){.lv-code-mode-card{animation:none}.lv-code-mode-source>summary svg:last-child,.lv-code-mode-steps>summary svg:last-child,.lv-code-mode-logs>summary svg:last-child{transition:none}}

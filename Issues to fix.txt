@@ -1,0 +1,20 @@
+Issues to fix
+1- We do not have tool specific skills. For all tools that we have right now we should have a equivalent tool skill on how to use, what is the input format, output format what it does and how to use with examples. That needs to be there in the "agent skills" page like builtin.<skill>. Think about this and we need all the built in skill editable and version able on "Agent Skills".
+Also in graph tab, we have a button "Skills" I do not want that, we should move (if it makes sense) all these skills into "Agent skills".
+Agent Skills is to be the center of skill looking and editing.
+The agent is really struggling on using the tools as I dont think we have tool skills. Look into past errors and see how you can close that with tool skills.
+
+2- Project folders cannot delete folders, that is wrong. We need to fix and be able to have 0 folders and add new folders again.
+Also the UI is not good because we have two checkboxes that I am not sure if they are related to folder only or current folder or add folder. We need a add folder button with add folder dialog that shows up, I select I edd etc. Also edit folder dialog and I should be able to grant access to as many folders as I have on my list. Rework this UI to have logical things make sense together with their own actions and options.
+
+3- I see that I cannot set 1M token size for inkling2 mini on local model page. Look into this model and I do believe it can do 1M context window. If that is the case enable that https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/blob/main/Inkling-2-Mini-UD-Q4_K_XL.gguf.
+
+4- Make the center penal grow horizontally to the size of the center panel to the minimal that is now. So if I extend the page to the sides the center keeps expanding.
+
+5- Add the ability for scroll up on the conversation of the agent to the beginning. If the conversation is outside of the cached window, make the ability to request previous conversation information and load that into the UI. You can dump the bottom conversation to make memory space if needed when the window is too long and as scroll happens calls are done to retrieve and show that information on the UI.
+
+6- Add a bottom middle arrow pointing down like in Codex when conversation with agent is scrolled up so conversation can move to current box and attach to the bottom with a follow of changes.
+
+7- With a 1M context window, if that was enabled we can be more generous on the tool call response size and project memory. That should be enabled too.
+
+8- Implement the ability of the chat messages to be MD able. Right now in Plan mode the agent adds a lot of \n and etc but everything is like in a single line. That needs to improving.

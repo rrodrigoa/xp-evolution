@@ -1,5 +1,5 @@
 {
-  "name": "xp-evolution-standalone",
+  "name": "xp-evolution",
   "version": "0.1.0",
   "type": "module",
   "private": true,
@@ -7,17 +7,27 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "vite build",
+    "build": "npm run typecheck && vite build",
     "prestart": "node scripts/check-start.mjs",
-    "start": "node server/index.js",
-    "test": "node --test server/*.test.js",
-    "test:browser": "node tests/browser-smoke.mjs"
+    "start": "node scripts/start.mjs",
+    "test": "node --import ./tests/test-environment.mjs --test server/*.test.js shared/*.test.js tests/*.test.mjs",
+    "test:browser": "node --import ./tests/test-environment.mjs tests/browser-release.mjs",
+    "test:timeline": "node --import ./tests/test-environment.mjs --test tests/timeline-render.test.mjs",
+    "test:code-mode": "node --import ./tests/test-environment.mjs --test server/codeMode.test.js",
+    "test:skills": "node --import ./tests/test-environment.mjs --experimental-sqlite --test server/skillCatalog.test.js server/skillCatalogHardening.test.js server/skillCorpus.test.js",
+    "typecheck": "tsc --noEmit",
+    "benchmark:skills": "node scripts/benchmark-skills.mjs",
+    "test:live": "node --import ./tests/test-environment.mjs tests/coding-agent-smoke.mjs",
+    "test:tetris:e2e": "node --import ./tests/test-environment.mjs tests/tetris-acceptance.mjs",
+    "test:tetris:candidate": "node --import ./tests/test-environment.mjs tests/verify-tetris-candidate.mjs",
+    "test:tetris:terminal": "node --import ./tests/test-environment.mjs tests/tetris-terminal.mjs"
   },
   "dependencies": {
     "@langchain/core": "^1.1.48",
     "@langchain/langgraph": "^1.4.8",
     "@langchain/langgraph-checkpoint-sqlite": "^1.0.3",
     "@modelcontextprotocol/sdk": "1.32.2",
+    "@xterm/headless": "6.0.0",
     "@xyflow/react": "^12.10.2",
     "ajv": "^8.20.0",
     "better-sqlite3": "12.2.0",
@@ -27,10 +37,13 @@
     "jszip": "^3.10.1",
     "lucide-react": "^1.8.0",
     "monaco-editor": "^0.57.0",
+    "playwright": "1.65.0",
+    "re2js": "2.10.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
+    "undici": "7.30.2",
     "yauzl": "^3.2.1",
     "zustand": "^5.0.12"
   },
@@ -39,8 +52,14 @@
     "qs": "^6.17.1"
   },
   "devDependencies": {
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.0.4",
-    "playwright": "1.65.0",
+    "typescript": "^5.9.3",
     "vite": "^6.4.6"
+  },
+  "optionalDependencies": {
+    "node-pty": "1.1.0"
   }
 }

@@ -1,35 +1,81 @@
 import { validateAgentSchema } from './agentJsonSchema.js';
 import { executePrimitiveData, readPrimitivePath } from './primitiveAgentModel.js';
+import {projectNativeTranscript} from './nativeTranscript.js';
 
 export const FINISH_STEP = 'finish_step';
 export const nativeExits = (workflow, node) => workflow.edges.filter(edge => edge.source === node.id && !['error', 'tools', 'approval', 'result'].includes(edge.kind));
-export function nativeFinishTool(workflow, node) {
-  const exits = nativeExits(workflow, node);
+export function availableNativeExits(workflow, node, bindings) {
+  return nativeExits(workflow, node).filter(edge => {
+    if (!bindings || !edge.availableWhen) return true;
+    let found = false;
+    try { found = readPrimitivePath(bindings, edge.availableWhen.path) != null; } catch { /* The path is absent. */ }
+    return found === (edge.availableWhen.operator === 'present');
+  });
+}
+export function nativeFinishTool(workflow, node, bindings) {
+  const exits = availableNativeExits(workflow, node, bindings);
+  if (!exits.length) return null;
   return { type: 'function', function: { name: FINISH_STEP,
     description: `Finish this step by choosing an existing graph exit. ${exits.map(edge => `${edge.id}: ${edge.name}. ${edge.description ?? ''}`).join('\n')}`,
-    parameters: { type: 'object', additionalProperties: false, required: ['exit', 'result', 'evidenceReferences', 'summary'], properties: {
+    parameters: { type: 'object', additionalProperties: false, required: ['exit', 'result', 'evidenceReferences'], properties: {
       exit: { type: 'string', enum: exits.map(edge => edge.id), description: 'Exact saved exit ID; you cannot create or rename exits.' },
       result: { type: 'object', description: 'Generated result for the next node. Follow the selected exit result contract.' },
-      evidenceReferences: { type: 'array', items: { type: 'string' }, description: 'Actual tool-observation IDs, or explicitly allowed received input/context paths. The user question is not evidence of product facts. Failed observations establish failures, not successful actions. Never invent references.' },
-      summary: { type: 'string', description: 'Concise decision summary, not private chain-of-thought.' }
+      evidenceReferences: { type: 'array', items: { anyOf: [{ type: 'string' }, { type: 'object', properties: {
+        requestId: { type: 'string' }, toolCallId: { type: 'string' }, name: { type: 'string' }, tool: { type: 'string' },
+      }, additionalProperties: false }] }, description: 'Exact successful observation IDs; copy requestId from availableExitEvidence. A reference object with the same recorded requestId or toolCallId is also accepted. Use only these IDs or an allowed context path.' },
+      summary: { type: 'string', description: 'Optional concise decision summary, not private chain-of-thought.' }
     } } } };
 }
 export function nativeModelMessages(request) {
-  const context = { input: request.input, ...(request.context === undefined ? {} : { context: request.context }),
+  request={...request,transcript:projectNativeTranscript(request.transcript)};
+  // History has one separately budgeted channel. An entry binding must not leak
+  // the raw prepared memory object (including when this node opted out of memory).
+  const project=value=>{
+    if(!value||typeof value!=='object'||!value.workspace||!Object.hasOwn(value.workspace,'conversationMemory'))return value;
+    const {conversationMemory:_memory,...workspace}=value.workspace;return {...value,workspace};
+  };
+  const stable = {input:project(request.input),...(request.context===undefined?{}:{context:project(request.context)}),
+    ...(request.skillDiscovery ? { skills: request.skillDiscovery } : {}),
+    ...(request.inputSchema ? { inputContract: request.inputSchema } : {})};
+  // Keep mutable state after the transcript so completed turns remain a reusable
+  // KV-cache prefix. Code Mode's curated output is the only local result channel;
+  // do not inject a full leaf body again behind that program's return selection.
+  const alreadyObserved=request.latestObservation?.requestId && (request.transcript??[]).some(m=>{
+    if(m.role!=='tool')return false;
+    try{const r=JSON.parse(m.content);return r.requestId===request.latestObservation.requestId || r.receipts?.some(x=>x.requestId===request.latestObservation.requestId);}catch{return false;}
+  });
+  const live = {
+    ...(request.exitEvidence?.length ? { availableExitEvidence: request.exitEvidence } : {}),
     ...(request.codeChanges ? { codeChangeSnapshot: request.codeChanges, currentCodeChange: request.codeChanges.find(change => change.status === 'active') ?? null } : {}),
-    ...(request.progress ? { currentChecklist: request.progress.tasks } : {}),
-    ...(request.latestObservation ? { latestSuccessfulToolResult: request.latestObservation } : {}),
-    ...(request.inputSchema ? { inputContract: request.inputSchema } : {}),
-    exits: nativeExits(request.workflow, request.node).map(edge => ({ id: edge.id, name: edge.name, description: edge.description ?? '', resultSchema: edge.resultSchema ?? request.responseSchema ?? null, evidencePolicy: edge.evidencePolicy ?? 'optional', contextEvidencePaths: edge.contextEvidencePaths ?? null, evidenceChecks: edge.evidenceChecks ?? [] })) };
-  return [{ role: 'system', content: [request.purpose, request.systemPrompt, request.node?.settings?.progressInstructions, request.node?.settings?.historyInstructions, request.node?.settings?.authoringInstructions, request.protocolInstructions ?? request.node?.settings?.protocolInstructions].filter(Boolean).join('\n\n') },
-    ...(request.node?.settings?.researchInstructions ? [{role:'system',content:request.node.settings.researchInstructions}] : []),
-    ...(request.node?.settings?.toolContractInstructions ? [{role:'system',content:request.node.settings.toolContractInstructions}] : []), { role: 'user', content: JSON.stringify(context) }, ...(request.transcript ?? [])];
+    ...(request.progress ? { currentChecklist: request.progress.tasks, currentTaskId:request.progress.currentTaskId??null } : {}),
+    ...(request.taskEvidence?.length ? { availableTaskEvidence:request.taskEvidence } : {}),
+    ...(request.latestObservation&&!alreadyObserved ? { latestSuccessfulToolResult: request.latestObservation } : {}),
+    exits: availableNativeExits(request.workflow, request.node, request).map(edge => ({ id: edge.id, name: edge.name, description: edge.description ?? '', resultSchema: edge.resultSchema ?? request.responseSchema ?? null, evidencePolicy: edge.evidencePolicy ?? 'optional', contextEvidencePaths: edge.contextEvidencePaths ?? null, evidenceChecks: edge.evidenceChecks ?? [], ...(edge.evidenceAlternatives ? { evidenceAlternatives: edge.evidenceAlternatives } : {}) })) };
+  const settings = request.node?.settings;
+  return [{ role: 'system', content: [request.purpose, request.systemPrompt, settings?.progressInstructions, settings?.historyInstructions, settings?.authoringInstructions,
+    request.protocolInstructions ?? settings?.protocolInstructions, settings?.researchInstructions, settings?.toolContractInstructions,
+    ...(request.instructionSkills ?? []).map(skill => `Skill: ${skill.title}\n${skill.body}`)].filter(Boolean).join('\n\n') },
+  { role: 'user', content: JSON.stringify(request.transcript?.length?stable:{...stable,...live}) }, ...(request.transcript ?? []),
+  ...(request.transcript?.length ? [{role:'user',content:JSON.stringify({
+    runtimeCheckpoint:'Current host state after the preceding receipts. Older snapshots in tool messages are historical. Work on currentCodeChange; do not repeat an already completed file write.',
+    ...live,
+  })}] : [])];
 }
 export function validateNativeFinish(call, workflow, node, observations, received = {}) {
-  const args = call.arguments;
-  const errors = validateAgentSchema(nativeFinishTool(workflow, node).function.parameters, args);
+  const supplied = call.arguments;
+  const finish = nativeFinishTool(workflow, node, received);
+  if (!finish) throw new Error('No saved exit is available for the current bindings.');
+  const errors = validateAgentSchema(finish.function.parameters, supplied);
   if (errors.length) throw new Error(errors.join('; '));
-  const edge = nativeExits(workflow, node).find(edge => edge.id === args.exit);
+  const args = { ...supplied, evidenceReferences: supplied.evidenceReferences.map(reference => {
+    if (typeof reference === 'string') return reference;
+    const match = (observations ?? []).find(item => (!reference.requestId || item.requestId === reference.requestId) &&
+      (!reference.toolCallId || item.toolCallId === reference.toolCallId) &&
+      (!reference.name || item.name === reference.name) && (!reference.tool || item.name === reference.tool));
+    if (!match || !(reference.requestId || reference.toolCallId)) throw new Error('Evidence reference does not match a recorded tool observation.');
+    return reference.requestId || reference.toolCallId;
+  }) };
+  const edge = availableNativeExits(workflow, node, received).find(edge => edge.id === args.exit);
   if (!edge) throw new Error(`Unknown saved exit '${args.exit}'.`);
   const schema = edge.resultSchema ?? node.settings.responseSchema;
   if (schema) { const errors = validateAgentSchema(schema, args.result); if (errors.length) throw new Error(`Exit result: ${errors.join('; ')}`); }
@@ -40,8 +86,8 @@ export function validateNativeFinish(call, workflow, node, observations, receive
   }
   const missing = args.evidenceReferences.filter(id => !known.has(id));
   if (missing.length) throw new Error(`Completion references unknown evidence: ${JSON.stringify(missing)}. Actual observations: ${JSON.stringify((observations ?? []).map(item => ({ requestId: item.requestId, toolCallId: item.toolCallId, name: item.name, success: item.success })))}.`);
-  if (edge.evidencePolicy === 'required' && (!args.evidenceReferences.length || !args.evidenceReferences.some(id => (observations ?? []).some(item => item.name !== 'agent.report_progress' && [item.requestId, item.toolCallId].includes(id)) || /^(input|context)(\.|$)/.test(id)))) throw new Error('This exit requires authoritative evidence, not a progress report or the user question. Inspect the relevant live state before finishing.');
-  for (const contract of edge.evidenceChecks ?? []) {
+  if (edge.evidencePolicy === 'required' && (!args.evidenceReferences.length || !args.evidenceReferences.some(id => (observations ?? []).some(item => item.success && !['agent.report_progress', 'agent.report_status'].includes(item.name) && [item.requestId, item.toolCallId].includes(id)) || /^(input|context)(\.|$)/.test(id)))) throw new Error('This exit requires authoritative evidence, not a progress report or the user question. Inspect the relevant live state before finishing.');
+  const checkContracts = contracts => { for (const contract of contracts) {
     if (contract.whenObserved && !(observations ?? []).some(item => item.success && item.name === contract.whenObserved)) continue;
     const after = contract.afterTool ? (observations ?? []).findLastIndex(item => item.success && item.name === contract.afterTool) : -1;
     const eligible = (observations ?? []).filter((item, index) => index > after && item.success && item.name === contract.toolName);
@@ -50,6 +96,15 @@ export function validateNativeFinish(call, workflow, node, observations, receive
     const reference = contract.referenceTool ? (observations??[]).findLast(item=>item.success&&item.name===contract.referenceTool) : undefined;
     const assertion = executePrimitiveData([{ op: 'assert', checks: contract.checks }], { observation, reference, generated: args.result });
     if (!assertion.assertions.passed) throw new Error(`Exit evidence checks failed: ${JSON.stringify(assertion.assertions.facts.filter(fact => !fact.passed))}`);
+  } };
+  checkContracts(edge.evidenceChecks ?? []);
+  if (edge.evidenceAlternatives?.length) {
+    const failures = [];
+    for (const alternative of edge.evidenceAlternatives) {
+      try { checkContracts(alternative.checks); return edge; }
+      catch (error) { failures.push(`${alternative.label}: ${error.message}`); }
+    }
+    throw new Error(`Exit '${edge.name}' requires one verified evidence path. Cite exact request IDs for either: ${failures.join(' | ')}`);
   }
   return edge;
 }

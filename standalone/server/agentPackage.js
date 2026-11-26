@@ -3,8 +3,7 @@ import { assistantDebugDatabase, listAiProfiles, listAssistantWorkflows, listAss
 import { mcpConnections, normalizeMcpConnection, persistMcpConnection } from './assistantCapabilities.js';
 import { primitiveWorkflows, validatePrimitiveAgent } from '../shared/primitiveAgentModel.js';
 
-const format = 'xp-evolution/agent-package-v1';
-const acceptedFormats = new Set([format, 'langvision/agent-package-v1']);
+const format = 'langvision/agent-package-v1';
 const profileFields = ['id', 'displayName', 'provider', 'model', 'numCtx', 'temperature', 'seed',
   'think', 'thinkingMode', 'baseUrl', 'timeoutMs', 'maxConcurrency', 'keepAlive', 'expectedDigest',
   'authMode', 'reasoningEffort', 'tokenLimitParameter', 'sendSampling'];
@@ -54,7 +53,7 @@ export function exportAgentPackage(id) {
 }
 export function importAgentPackage(value) {
   assertPortable(value);
-  if (!value || !acceptedFormats.has(value.format) || Object.keys(value).some(key => !['format', 'definition', 'modelProfiles', 'mcp'].includes(key)) ||
+  if (!value || value.format !== format || Object.keys(value).some(key => !['format', 'definition', 'modelProfiles', 'mcp'].includes(key)) ||
       !Array.isArray(value.mcp) || value.mcp.length > 50 || !Array.isArray(value.modelProfiles) || value.modelProfiles.length > 100) {
     throw new Error('Expected a supported xp-evolution package.');
   }

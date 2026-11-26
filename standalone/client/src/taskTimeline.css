@@ -1,0 +1,53 @@
+/* The execution trajectory is a scannable history, not a wall of chat text. */
+.lv-task-overview { --lv-plan-border:#354359; border:1px solid var(--lv-plan-border);background:linear-gradient(150deg,#1b2431,#1b202a);border-radius:12px;margin:10px 12px 14px;overflow:hidden;color:#d4dfed;}
+.lv-task-overview>summary{display:flex;align-items:center;gap:11px;padding:12px 14px;list-style:none;cursor:pointer;}
+.lv-task-overview>summary::-webkit-details-marker,.lv-task-event-list>summary::-webkit-details-marker{display:none}
+.lv-task-overview>summary .lv-plan-heading{flex:1;display:flex;flex-direction:column;min-width:0;gap:3px}
+.lv-plan-heading strong{font-size:13px;font-weight:650}.lv-plan-heading small,.lv-plan-progress-number{font-size:11px;color:#99abbf}
+.lv-plan-icon{background:rgba(104,169,244,.12);color:#84b7fa;padding:8px;border-radius:9px;position:relative;display:flex}
+.lv-plan-icon.is-live:after,.lv-plan-event-icon.is-pulsing:after{content:'';position:absolute;inset:-3px;border:1px solid #91bdf7;border-radius:11px;animation:lv-plan-breath 2.2s ease-in-out infinite}
+.lv-plan-progress-track{height:3px;background:#364254;margin:0 14px 8px;border-radius:10px;overflow:hidden}.lv-plan-progress-track>div{height:100%;background:#71cba1;transition:width .25s ease}
+.lv-task-outline,.lv-task-children{list-style:none;padding:0;margin:0}.lv-task-outline{padding:5px 12px 10px}.lv-task-outline-row{position:relative}
+.lv-task-navigate{width:100%;display:flex;align-items:center;gap:9px;text-align:left;background:transparent;border:none;color:#c7d5e6;border-radius:7px;padding:6px;cursor:pointer}
+.lv-task-navigate:hover{background:#2c3645}.lv-task-navigate>svg{color:#6688ab;opacity:0}.lv-task-navigate:hover>svg,.lv-task-navigate:focus-visible>svg{opacity:1}
+.lv-task-outline-track{border:2px solid #55718d;border-radius:50%;width:10px;height:10px;flex:none;position:relative}
+.lv-task-outline-row[data-task-status=completed]>.lv-task-navigate .lv-task-outline-track{background:#57c79a;border-color:#57c79a}
+.lv-task-outline-row[data-task-status=active]>.lv-task-navigate .lv-task-outline-track{background:#7ebef9;border-color:#7ebef9;box-shadow:0 0 9px #4986be55}
+.lv-task-outline-body{display:flex;align-items:center;min-width:0;gap:6px;flex:1;flex-wrap:wrap}.lv-task-outline-body strong{font-size:12px;font-weight:500;overflow-wrap:anywhere}
+.lv-task-children{margin-left:12px;border-left:1px solid #3e4e61;padding-left:12px}.lv-task-children .lv-task-outline-body strong{font-size:11px}
+.lv-task-status{display:inline-flex;gap:3px;align-items:center;font-size:10px;color:#94a3b8;white-space:nowrap}
+.lv-task-status.state-active{color:#86c6ff}.lv-task-status.state-completed{color:#7bd5ac}.lv-task-status.state-blocked,.lv-task-status.state-needs-attention{color:#eeb46e}.lv-task-status.state-canceled,.lv-task-status.state-removed{color:#df9191}
+.lv-task-why,.lv-task-navigation-hint{color:#8698ac;font-size:10px;margin:1px 0 5px 24px}.lv-plan-warning{display:flex;align-items:center;gap:6px;color:#dfb578;font-size:11px;margin:7px 14px}
+.lv-execution-plan-event{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin:10px 12px 15px;color:#dce5f1;max-width:100%}
+.lv-execution-spine{position:relative;display:flex;align-items:center;flex-direction:column;width:30px}
+.lv-plan-event-icon{position:relative;width:29px;height:29px;border:1px solid #475e83;border-radius:9px;background:#25334a;color:#99bdfa;display:flex;justify-content:center;align-items:center;z-index:1}
+.lv-execution-spine>i{width:2px;min-height:15px;flex:1;background:linear-gradient(#526b8e,transparent);margin:4px 0 -17px}
+.lv-plan-event-content{border:1px solid #374257;background:linear-gradient(155deg,#222936,#1d2430);border-radius:10px;padding:11px 13px;min-width:0;box-shadow:0 3px 13px #0002}
+.lv-plan-event-content>header{display:flex;align-items:center;gap:10px}.lv-plan-revision{font-size:12px;font-weight:650;color:#a8caff;display:flex;align-items:center;gap:6px;flex:1}
+.lv-plan-event-content time{color:#7e91a8;font:10px ui-monospace,Consolas,monospace}.lv-plan-event-content>header button{border:none;background:transparent;color:#8195ae;cursor:pointer}
+.lv-plan-event-summary{font-size:12px;line-height:1.6;margin:8px 0;color:#dce5f1;white-space:pre-wrap;overflow-wrap:anywhere}
+.lv-plan-event-metrics{display:flex;gap:10px;flex-wrap:wrap;color:#8bb49e;font-size:10px}.lv-plan-event-metrics>span{display:flex;align-items:center;gap:3px}.lv-plan-event-metrics .is-blocked{color:#e5b580}
+.lv-plan-change-reason{font-size:11px;color:#c5b4e7;display:flex;gap:7px;align-items:flex-start;border-left:2px solid #8469b2;padding:5px 10px;margin:10px 0;background:rgba(110,75,163,.1)}
+.lv-plan-change-reason strong{display:block;color:#d6c6f0;margin-bottom:2px}
+.lv-task-event-list{border-top:1px solid #303c4a;margin-top:10px;padding-top:7px}.lv-task-event-list>summary{cursor:pointer;font-size:10px;font-weight:600;color:#9cacc1;display:flex;gap:5px;align-items:center;list-style:none}.lv-task-event-list[open]>summary>svg{transform:rotate(90deg)}
+.lv-task-event-list>ol{list-style:none;padding:5px 0 0;margin:0}.lv-task-event-row{display:flex;align-items:flex-start;gap:8px;position:relative;border-left:1px solid #46536a;margin:0 0 0 7px;padding:8px 0 8px 12px;scroll-margin:160px}
+.lv-task-event-row[data-task-depth="1"]{margin-left:23px;border-left-style:dashed}.lv-task-event-connector{margin-left:-19px;background:#1f2936;display:flex;color:#99b9ce}.lv-task-event-row.is-green .lv-task-event-connector{color:#79d6ae}.lv-task-event-row.is-red .lv-task-event-connector{color:#ee989b}.lv-task-event-row.is-amber .lv-task-event-connector{color:#ecc189}.lv-task-event-row.is-violet .lv-task-event-connector{color:#c4adff}
+.lv-task-event-description{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.lv-task-event-description strong{font-size:11px;color:#d5deed;overflow-wrap:anywhere}.lv-task-event-type{font-size:10px;color:#91a6bd}.lv-task-event-reason{font-size:10px;color:#ae9ab9}.lv-task-evidence{display:flex;gap:4px;align-items:center;font-size:10px;color:#83cba8}
+.lv-task-event-status{font-size:10px;color:#8094a8;white-space:nowrap}.lv-task-highlight{border-radius:6px;background:rgba(117,174,242,.14);outline:1px solid #7aa6d9;transition:background .25s}.lv-plan-nochanges{color:#7f91a7;font-size:11px}
+.lv-task-overview button:focus-visible,.lv-plan-event-content button:focus-visible,.lv-task-event-list>summary:focus-visible{outline:2px solid #73b3ff;outline-offset:2px}
+@keyframes lv-plan-breath{0%,100%{opacity:.25;transform:scale(.92)}50%{opacity:.8;transform:scale(1.09)}}
+@media (prefers-reduced-motion:reduce){.lv-plan-icon.is-live:after,.lv-plan-event-icon.is-pulsing:after{animation:none!important}.lv-plan-progress-track>div{transition:none}}
+@media (max-width:750px){.lv-task-overview{margin:7px 0}.lv-execution-plan-event{margin:9px 0;gap:6px}.lv-plan-event-content{padding:9px}.lv-task-event-status{display:none}}
+
+.lv-plan-audit{margin:4px 14px 10px;border-top:1px solid #344052;padding-top:8px}.lv-plan-audit>summary{display:flex;align-items:center;gap:6px;cursor:pointer;color:#a2b6cb;font-size:11px}.lv-plan-audit>ol{padding-left:25px;max-height:210px;overflow:auto;font-size:10px;color:#a5b6c8}.lv-plan-audit li{margin:5px 0}.lv-plan-audit li span{color:#91bdfa;font-family:Consolas,monospace}.lv-plan-audit time{margin-left:5px;color:#798b9f}.lv-plan-audit>p{color:#8194a9;font-size:10px}
+
+/* Shared chronological spine aligns plan revisions, tool calls and chat output. */
+.assistant-messages>div{position:relative;background-image:linear-gradient(to bottom,#374a64,#374a64);background-size:2px 100%;background-position:26px 0;background-repeat:no-repeat}
+.assistant-messages .lv-chat-message:not(.lv-execution-plan-event),.assistant-messages .lv-tool-card{position:relative;margin-left:48px;margin-right:8px}
+.lv-chat-outer-node{position:absolute;left:-37px;top:12px;display:flex;align-items:center;justify-content:center;width:29px;height:29px;border:1px solid #527298;background:#202c3c;border-radius:9px;color:#9dc3ed;z-index:2}
+.lv-chat-outer-node.is-user{border-color:#62758a;background:#29313e;color:#b4c1ce}
+.lv-chat-outer-node.is-final{border-color:#4d947c;background:#23392f;color:#86dcb3}
+.lv-chat-outer-node.is-progress{border-color:#806ca6;background:#30273e;color:#ccb3ff}
+.assistant-messages .lv-tool-card:before{content:'';position:absolute;left:-37px;top:12px;width:29px;height:29px;border:1px solid #507f98;background:#253641;border-radius:9px;box-sizing:border-box;box-shadow:inset 0 0 0 9px #263844;z-index:1}
+.assistant-messages .lv-tool-card.lv-tool-failed:before{border-color:#a9686f;background:#462d32}
+@media(max-width:750px){.assistant-messages .lv-chat-message:not(.lv-execution-plan-event),.assistant-messages .lv-tool-card{margin-left:44px;margin-right:0}}

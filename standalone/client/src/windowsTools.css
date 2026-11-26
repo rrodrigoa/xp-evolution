@@ -1,0 +1,24 @@
+.lv-windows-tools{max-width:1500px;margin:auto;padding:clamp(14px,2.5vw,36px);display:grid;gap:22px;color:var(--site-color-text)}
+.lv-wt-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.lv-wt-top>.lv-card{display:grid;gap:9px;align-content:start}
+.lv-wt-top>.lv-card svg{color:var(--site-color-accent)}
+.lv-wt-top>.lv-card h3{font-size:15px;margin:0}
+.lv-wt-top>.lv-card strong{font-size:13px}
+.lv-wt-top>.lv-card small,.lv-wt-top>.lv-card p,.lv-wt-warning{color:var(--site-color-text-soft);font-size:12px;line-height:1.65}
+.lv-wt-monitor{border:1px solid var(--site-color-border);background:var(--site-color-panel);border-radius:12px;padding:18px;display:grid;gap:12px;min-width:0}
+.lv-wt-monitor>header{display:flex;justify-content:space-between;align-items:center;gap:15px}
+.lv-wt-monitor>header>div{display:flex;align-items:center;gap:10px}
+.lv-wt-monitor button{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
+.lv-wt-monitor label{display:grid;gap:7px;font-size:12px;color:var(--site-color-text-soft)}
+.lv-wt-monitor select,.lv-wt-monitor input{min-height:36px;min-width:0;width:100%;border:1px solid var(--site-color-border);background:var(--site-color-panel-soft);border-radius:7px;color:inherit;padding:8px}
+.lv-wt-screen{background:#101419;border:1px solid #303842;border-radius:9px;color:#dbe2eb;padding:16px;font:12px/1.45 var(--site-font-mono);min-height:200px;max-height:420px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.lv-wt-monitor details>pre{max-height:200px;white-space:pre-wrap;overflow:auto;font:12px/1.4 var(--site-font-mono)}
+.lv-wt-stats{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--site-color-text-soft)}
+.lv-wt-input{display:flex;gap:10px}
+.lv-wt-input button{white-space:nowrap}
+.lv-wt-captures{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.lv-wt-captures figure{margin:0;border:1px solid var(--site-color-border);border-radius:9px;overflow:hidden}
+.lv-wt-captures img{width:100%;max-height:280px;object-fit:contain}
+.lv-wt-captures figcaption{padding:7px;font:11px var(--site-font-mono);color:var(--site-color-text-soft)}
+.lv-wt-warning{display:flex;align-items:flex-start;gap:9px;border-top:1px solid var(--site-color-border);padding-top:14px}
+@media(max-width:950px){.lv-wt-top{grid-template-columns:1fr}.lv-wt-input{flex-wrap:wrap}}
