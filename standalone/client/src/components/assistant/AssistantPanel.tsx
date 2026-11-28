@@ -10,10 +10,12 @@ import { assistantApi, type AssistantSurface } from "./assistantApi";
 import { ConnectionValueField } from '../ConnectionValueField.jsx';
 import { applyAssistantClientAction, assistantConversationItems, assistantGpuStatus, assistantPanelPresentation, assistantTaskPlan } from "./assistantUiModel.js";
 import { createAssistantScrollFollower } from './assistantScroll.js';
+import { mergeHistoryWindow } from '../../../../shared/chatPresentation.js';
 import { ExecutionActivity, ReviewApproval } from './ExecutionActivity.jsx';
 import { TaskOverview } from './TaskTimeline.jsx';
 import { ConversationMemoryBadge } from './ProjectMemoryPanel.jsx';
 import { ConversationChanges } from './FileChanges.jsx';
+import ModelUsage from './ModelUsage.jsx';
 
 type Props = {
   workspaceId: string;
@@ -323,6 +325,40 @@ export function AssistantPanel({
   const messagesRef = useRef<HTMLDivElement>(null);
   const messagesContentRef = useRef<HTMLDivElement>(null);
   const scrollFollower = useRef(createAssistantScrollFollower());
+  const [detached,setDetached] = useState(false);
+  const [frozen,setFrozen] = useState<any[]|null>(null);
+  const [hasOlder,setHasOlder] = useState(true);
+  const [hasNewer,setHasNewer] = useState(true);
+  const [historyError,setHistoryError] = useState('');
+  const historyBusy = useRef(false);
+  const historyAbort = useRef<AbortController|null>(null);
+  const historyEpoch = useRef(0);
+  const anchor = useRef<{id:string|null;offset:number;top:number}|null>(null);
+  const persisted=(messages:any[])=>messages.filter(m=>Number.isSafeInteger(m.sequence));
+  function detachChat(){scrollFollower.current.detach();setDetached(true);setFrozen(current=>current??persisted(conversation?.messages??[]));}
+  useLayoutEffect(()=>{
+    historyAbort.current?.abort();historyAbort.current=null;
+    historyEpoch.current++;historyBusy.current=false;anchor.current=null;setFrozen(null);setHasOlder(true);setHasNewer(true);setHistoryError('');setDetached(false);
+  },[workspaceId,conversation?.id]);
+  const allMessages=frozen??conversation?.messages??[];
+  async function loadPage(direction:'older'|'newer'){
+    const cursor=direction==='older'?allMessages[0]?.sequence:allMessages.at(-1)?.sequence;
+    if(!conversation?.id||historyBusy.current||!Number.isSafeInteger(cursor)||cursor<1||(direction==='older'&&(!hasOlder||cursor===1))||(direction==='newer'&&!hasNewer))return;
+    detachChat();const epoch=historyEpoch.current;historyBusy.current=true;setHistoryError('');
+    const controller=new AbortController();historyAbort.current=controller;
+    try{
+      const url=`/api/assistant/conversations/${encodeURIComponent(conversation.id)}/history?workspaceId=${encodeURIComponent(workspaceId)}&${direction==='older'?'before':'after'}=${cursor}&limit=60`;
+      const response=await fetch(url,{signal:controller.signal});if(!response.ok)throw new Error('Unable to load conversation history.');const page=await response.json();if(epoch!==historyEpoch.current)return;
+      const el=messagesRef.current;if(el){const bounds=el.getBoundingClientRect();const item=Array.from(el.querySelectorAll<HTMLElement>('[data-memory-message-id]')).find(e=>e.getBoundingClientRect().bottom>=bounds.top);anchor.current={id:item?.dataset.memoryMessageId??null,offset:item?item.getBoundingClientRect().top-bounds.top:0,top:el.scrollTop};}
+      const merged=mergeHistoryWindow(persisted(allMessages),page.messages,{direction,limit:240});
+      setFrozen(merged.messages);if(direction==='older'){setHasOlder(page.hasMore===true);if(merged.evictedNewer)setHasNewer(true);}else{setHasNewer(page.hasMore===true);if(merged.evictedOlder)setHasOlder(true);}
+    }catch(error){if(epoch===historyEpoch.current&&!controller.signal.aborted)setHistoryError(error instanceof Error?error.message:String(error));}
+    finally{if(historyAbort.current===controller)historyAbort.current=null;if(epoch===historyEpoch.current)historyBusy.current=false;}
+  }
+  useLayoutEffect(()=>{const el=messagesRef.current,prior=anchor.current;if(el&&prior){const item=prior.id?el.querySelector<HTMLElement>(`[data-memory-message-id="${CSS.escape(prior.id)}"]`):null;el.scrollTop=item?el.scrollTop+item.getBoundingClientRect().top-el.getBoundingClientRect().top-prior.offset:prior.top;anchor.current=null;}},[frozen]);
+  useEffect(()=>{if(frozen&&(conversation?.messages?.at(-1)?.sequence??0)>(frozen.at(-1)?.sequence??0))setHasNewer(true);},[conversation?.messages,frozen]);
+  useEffect(()=>()=>historyAbort.current?.abort(),[]);
+  function jumpLatest(){historyAbort.current?.abort();historyAbort.current=null;historyEpoch.current++;historyBusy.current=false;anchor.current=null;setFrozen(null);setHasOlder(true);setHasNewer(true);setHistoryError('');setDetached(false);scrollFollower.current.reset();scrollFollower.current.follow(messagesRef.current);}
   useEffect(() => {
     const focus = event => {
       const id = event.detail?.messageId;
@@ -344,7 +380,7 @@ export function AssistantPanel({
     events.addEventListener('model-activity', event => setModelActivity(JSON.parse((event as MessageEvent).data).activity ?? null));
     const update = () => void refresh().catch(() => {});
     events.addEventListener('open', update);
-    ["assistant-message", "tool-call", "tool-completed", "tool-failed", "approval-required", "clarification-required", "clarification-resolved", "task-plan-created", "task-updated", "task-needs-attention", "answer-synthesis-started", "generation-completed", "generation-failed", "generation-interrupted"].forEach(name => events.addEventListener(name, update));
+    ["assistant-message", "tool-call", "tool-completed", "tool-failed", "approval-required", "clarification-required", "clarification-resolved", "task-plan-created", "task-updated", "task-needs-attention", "answer-synthesis-started", "generation-completed", "generation-failed", "generation-interrupted",'runtime-state'].forEach(name => events.addEventListener(name, update));
     events.addEventListener("client-action", event => {
       const action = JSON.parse((event as MessageEvent).data).action;
       const debugBridge = (window as any).__chronoscope_debug;
@@ -353,7 +389,7 @@ export function AssistantPanel({
     return () => { events.close(); setModelActivity(null); };
   }, [conversation?.id, refresh]);
 
-  const conversationItems = useMemo(() => assistantConversationItems(conversation), [conversation]);
+  const conversationItems = useMemo(() => assistantConversationItems(conversation ? {...conversation,messages:allMessages} : conversation), [conversation,allMessages]);
   const taskPlan = useMemo(() => assistantTaskPlan(conversation), [conversation]);
   useLayoutEffect(() => { scrollFollower.current.reset(); }, [conversation?.id]);
   useLayoutEffect(() => {
@@ -415,14 +451,16 @@ export function AssistantPanel({
       </div>
       <div className="assistant-context-strip" data-testid="assistant-context-strip">
         <span>{workspaceId}</span><span>{visibleSurface}</span>{context.activeRun ? <span>run attached</span> : null}
+        <ModelUsage workspaceId={workspaceId} conversationId={conversation?.id}/>
       </div>
       <ConversationChanges conversation={conversation} onHistoria={id => openHistoria(id)} onRequestRevision={addRevisionRequest}/>
       <TaskOverview plan={taskPlan} working={conversation?.state==='generating'}/>
       <div className="assistant-messages" aria-live="polite" ref={messagesRef} data-testid="assistant-messages"
-        onScroll={event => scrollFollower.current.onScroll(event.currentTarget)}
-        onWheel={event => { if (event.deltaY < 0) scrollFollower.current.detach(); }}
-        onClickCapture={event => { if ((event.target as HTMLElement).closest('summary')) scrollFollower.current.detach(); }}>
+        onScroll={event=>{const el=event.currentTarget;const gap=el.scrollHeight-el.clientHeight-el.scrollTop;if(frozen){scrollFollower.current.detach();if(gap<40&&hasNewer)void loadPage('newer');}else if(gap>24){detachChat();}else{scrollFollower.current.onScroll(el);setDetached(false);}if(el.scrollTop<80)void loadPage('older');}}
+        onWheel={event=>{if(event.deltaY<0){detachChat();if(event.currentTarget.scrollTop<80)void loadPage('older');}}}
+        onClickCapture={event => { if ((event.target as HTMLElement).closest('summary')) detachChat(); }}>
         <div ref={messagesContentRef}>
+        {hasOlder && (allMessages[0]?.sequence??0)>1 && <div className="lv-chat-history-status"><button type="button" onClick={()=>void loadPage('older')}>Load earlier messages</button>{historyError && <p role="alert">{historyError}</p>}</div>}
         {conversationItems.map((item: any) => <ExecutionActivity key={item.id} item={item} conversation={conversation} detail={detail} Markdown={AssistantMarkdown} onHistoria={openHistoria} onRequestRevision={addRevisionRequest}/>) }
         {loading ? (
           <article className="assistant-message is-processing" data-testid="assistant-processing-state" aria-live="polite">
@@ -430,8 +468,10 @@ export function AssistantPanel({
           </article>
         ) : null}
         {!conversation?.messages?.length ? <div className="assistant-empty">Describe a task, inspect your project, or ask the agent to propose an implementation plan.</div> : null}
+        {frozen&&hasNewer&&<div className="lv-chat-history-status"><button type="button" onClick={()=>void loadPage('newer')}>Load newer messages</button></div>}
         </div>
       </div>
+      {detached && <div className="lv-chat-jump"><button type="button" aria-label="Jump to latest message and follow new messages" onClick={jumpLatest}>↓ Latest</button></div>}
       {conversation?.clarification && <ReviewApproval key={conversation.clarification.id} clarification={conversation.clarification} busy={loading} Markdown={AssistantMarkdown} onResolve={clarify} onInspect={() => openHistoria(undefined, conversation?.messages?.filter(message => message.role === 'user').at(-1)?.id)}/> }
       {error ? <div className="assistant-error"><CircleAlert size={14} /> {error}</div> : null}
       <div className="lv-memory-chat-strip"><ConversationMemoryBadge workspaceId={workspaceId} conversationId={conversation?.id} onOpenMemory={() => window.dispatchEvent(new CustomEvent('langvision:open-memory'))}/></div>

@@ -1,6 +1,7 @@
 import { validateAgentSchema } from './agentJsonSchema.js';
 import { executePrimitiveData, readPrimitivePath } from './primitiveAgentModel.js';
 import {projectNativeTranscript} from './nativeTranscript.js';
+import {projectObservation,projectObservationMessages} from './nativeObservationProjection.js';
 
 export const FINISH_STEP = 'finish_step';
 export const nativeExits = (workflow, node) => workflow.edges.filter(edge => edge.source === node.id && !['error', 'tools', 'approval', 'result'].includes(edge.kind));
@@ -27,7 +28,9 @@ export function nativeFinishTool(workflow, node, bindings) {
     } } } };
 }
 export function nativeModelMessages(request) {
-  request={...request,transcript:projectNativeTranscript(request.transcript)};
+  const observationBytes=request.harnessBudget?.observationBytes??12288;
+  request={...request,transcript:projectObservationMessages(projectNativeTranscript(request.transcript),observationBytes),
+   ...(request.latestObservation?{latestObservation:projectObservation(request.latestObservation,observationBytes)}:{})};
   // History has one separately budgeted channel. An entry binding must not leak
   // the raw prepared memory object (including when this node opted out of memory).
   const project=value=>{
@@ -47,7 +50,7 @@ export function nativeModelMessages(request) {
   const live = {
     ...(request.exitEvidence?.length ? { availableExitEvidence: request.exitEvidence } : {}),
     ...(request.codeChanges ? { codeChangeSnapshot: request.codeChanges, currentCodeChange: request.codeChanges.find(change => change.status === 'active') ?? null } : {}),
-    ...(request.progress ? { currentChecklist: request.progress.tasks, currentTaskId:request.progress.currentTaskId??null } : {}),
+    ...(request.progress ? { currentChecklist: request.progress.tasks,currentChecklistRevision:request.progress.revision??null, currentTaskId:request.progress.currentTaskId??null } : {}),
     ...(request.taskEvidence?.length ? { availableTaskEvidence:request.taskEvidence } : {}),
     ...(request.latestObservation&&!alreadyObserved ? { latestSuccessfulToolResult: request.latestObservation } : {}),
     exits: availableNativeExits(request.workflow, request.node, request).map(edge => ({ id: edge.id, name: edge.name, description: edge.description ?? '', resultSchema: edge.resultSchema ?? request.responseSchema ?? null, evidencePolicy: edge.evidencePolicy ?? 'optional', contextEvidencePaths: edge.contextEvidencePaths ?? null, evidenceChecks: edge.evidenceChecks ?? [], ...(edge.evidenceAlternatives ? { evidenceAlternatives: edge.evidenceAlternatives } : {}) })) };

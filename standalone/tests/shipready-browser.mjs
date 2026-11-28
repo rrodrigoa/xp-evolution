@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import {verifyFolderUi} from './browser-folder-acceptance.mjs';
+import {verifyChatUi} from './browser-chat-acceptance.mjs';
 
 const base = new URL(process.env.LANGVISION_BASE_URL ?? 'http://127.0.0.1:8780');
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(base.hostname), 'Smoke test must target a local development server');
@@ -23,9 +25,9 @@ try {
   assert.ok(response?.ok(),`App responded ${response?.status()}`);
   await page.getByTestId('langvision-desktop').waitFor({timeout:15000});
   await page.getByRole('navigation',{name:'xp-evolution views'}).getByRole('button',{name:'Agent',exact:true}).click();
-  await page.getByRole('group',{name:'Agent execution mode'}).getByRole('button',{name:'Plan'}).click();
-  assert.equal(await page.getByRole('group',{name:'Agent execution mode'}).getByRole('button',{name:'Plan'}).getAttribute('aria-pressed'),'true');
-  await page.getByRole('group',{name:'Agent execution mode'}).getByRole('button',{name:'Code'}).click();
+  assert.equal(await page.getByRole('group',{name:'Agent execution mode'}).count(),0);
+  await page.getByText('Automatic intent', {exact:false}).first().waitFor();
+  await page.getByText('Writes and terminal actions require explicit approval.',{exact:false}).first().waitFor();
   if(shotDir)await page.screenshot({path:path.join(shotDir,'agent-chat.png'),fullPage:true});
   const graph=page.getByRole('navigation',{name:'xp-evolution views'}).getByRole('button',{name:'Graph'});
   await graph.click();
@@ -44,7 +46,11 @@ try {
     if(shotDir)await page.screenshot({path:path.join(shotDir,label.replaceAll(' ','-')+'.png'),fullPage:true});
   }
   assert.deepEqual(errors,[],`Browser runtime errors: ${errors.join('; ')}`);
-  console.log('Ship-ready browser smoke passed: chat, Plan/Code, graph Fit, Historia filters.');
+  if(process.env.LANGVISION_BROWSER_FIXTURE==='1')await verifyFolderUi(browser,base);
+  if(process.env.LANGVISION_BROWSER_FIXTURE==='1')await verifyChatUi(browser,base);
+  if(process.env.LANGVISION_BROWSER_FIXTURE==='1')await (await import('./browser-code-mode-acceptance.mjs')).verifyCodeModeUi(browser,base);
+  if(process.env.LANGVISION_BROWSER_FIXTURE==='1')await (await import('./browser-phase-acceptance.mjs')).verifyPhaseUi(browser,base);
+  console.log('Browser smoke passed: automatic intent, approval notice, graph Fit, Historia filters.');
 } catch(error) {
   failed=true;console.error('Ship-ready browser smoke failed:',error);
 } finally {await browser.close();}

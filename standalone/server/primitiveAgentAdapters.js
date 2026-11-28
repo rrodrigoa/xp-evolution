@@ -13,12 +13,15 @@ import { PROGRESS_CAPABILITY, PROGRESS_TOOL, CODE_CHANGES_CAPABILITY, CODE_CHANG
 import { validateAgentSchema } from '../shared/agentJsonSchema.js';
 import { HISTORY_TOOLS } from '../shared/agentHistoryProtocol.js';
 import { searchScore, estimateTokens } from './skillCatalogCore.js';
+import {constrainHarnessBudget} from './harnessContextBudget.js';
 import { reconcileTaskPlan, taskPlanCorrection } from '../shared/taskPlanning.js';
 import { saveTaskPlanSnapshot } from './taskPlanLedger.js';
-import { CODE_EXECUTE, CODE_SEARCH, CODE_MODE_INSTRUCTIONS, codeModeNodeInstructions, codeModeInnerNames, searchCodeModeTools } from '../shared/codeModeProtocol.js';
+import { CODE_EXECUTE, CODE_SEARCH, codeModeSource,CODE_MODE_INSTRUCTIONS, codeModeNodeInstructions, codeModeInnerNames, searchCodeModeTools } from '../shared/codeModeProtocol.js';
 import { CODE_MODE_CAPABILITIES } from './codeModeTools.js';
 import {codingHandoffHint} from '../shared/codingPlanning.js';
 import { inspectCodeModeAuthorization, executeCodeModeProgram } from './codeModeRuntime.js';
+import { readPinnedBuiltinSkills,scopeInstructionSkills } from './builtinToolSkills.js';
+import { previewToolArguments } from './codeModePresentation.js';
 import { readAgentHistory } from './assistantHistoryTools.js';
 import { modelPresentation } from '../shared/agentWaterfall.js';
 
@@ -66,7 +69,7 @@ export function primitiveRun(executionId) {
   return row ? { executionId, conversationId: row.conversation_id, definition: JSON.parse(row.definition_json) } : null;
 }
 
-export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl, toolHost, skillCatalog = null, emit = () => {}, onModelActivity = () => {}, onNodeActivity = () => {} }) {
+export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl, toolHost, skillCatalog = null, completionGate = null, harnessObserver = null, emit = () => {}, onModelActivity = () => {}, onNodeActivity = () => {} }) {
   const execution = (config, state) => ({ ...toolHost.executionContext(config.signal), identity: state.identity });
   const metadata = state => ({ conversationId: state.identity.conversationId, userMessageId: state.identity.userMessageId, turnId: state.identity.turnId });
   function publishStatus(state, node, phase, content, key) {
@@ -89,10 +92,14 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
     }
     return true;
   }
-  const skillsFor = node => (definition.resources?.skills ?? []).filter(skill => node?.settings?.skillIds === undefined || node.settings.skillIds.includes(skill.id));
+  const skillsFor = (node,identity={}) => {
+    const local=(definition.resources?.skills??[]).filter(skill=>(node?.settings?.skillIds===undefined||node.settings.skillIds.includes(skill.id)));
+    const pinned=readPinnedBuiltinSkills(assistantDebugDatabase(),identity.userMessageId,node?.settings?.toolNames??[]);
+    return scopeInstructionSkills(local,pinned);
+  };
   const readSkill = (request, origin, identity = {}) => {
     const args = request.arguments,workspaceId=identity.workspaceId;
-    const skills=skillsFor(origin);
+    const skills=skillsFor(origin,identity);
     const workspaceSkills=workspaceId?listWorkspaceAiSkills(workspaceId).map(s=>({
       id:`workspace:${s.id}`,title:s.title,description:`Project-authored ${s.kind} knowledge`,body:s.content,version:s.version,
       trust:s.trust,kind:'workspace',references:[]})):[];
@@ -107,7 +114,7 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
       if(typeof args.query!=='string'||!args.query.trim())throw new Error('skills.search requires a query.');
       const own=local.map(s=>({skill:s,...searchScore({name:s.title,description:s.description,body:s.body,tags:[]},args.query)}))
         .filter(x=>x.score>0).map(({skill,score,reason})=>({id:skill.id,title:skill.title,description:skill.description,version:skill.version,
-          hash:hash(skill),score,reason,kind:skill.kind??'pinned'}));
+          hash:skill.sourceKind==='builtin'?skill.hash:hash(skill),score,reason,kind:skill.sourceKind==='builtin'?'builtin':skill.kind==='builtin'?'graph':skill.kind??'pinned'}));
       const remote=workspaceId&&skillCatalog?skillCatalog.search(workspaceId,args.query,{enabledOnly:true,limit:18,log:true,
         identity:{...identity,requestId:request.id}}).items.map(s=>({id:s.id,title:s.name,description:s.description,
         version:s.pinnedRevision,hash:s.pinnedSha256??s.sha256,commit:s.pinnedCommit??s.commit,score:s.score,reason:s.reason,kind:'catalog',source:s.sourceId,license:s.license})):[];
@@ -122,13 +129,13 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
     const receipt=data=>{
       const tokens=estimateTokens(JSON.stringify(data));
       if(identity.userMessageId&&skillCatalog){
-        if(skillCatalog.usedTokens(workspaceId,identity.userMessageId)+tokens>12000)throw new Error('This execution exhausted its 12k-token skill knowledge retrieval budget.');
+        if(skillCatalog.usedTokens(workspaceId,identity.userMessageId)+tokens>Math.min(12000,identity.harnessBudget?.skillTokens??12000))throw new Error('This execution exhausted its allocation-bounded skill knowledge retrieval budget (at most 12k tokens).');
         skillCatalog.event(workspaceId,{...identity,executionId:identity.userMessageId,event:request.name==='skills.read'?'read':'reference',skillId:skill.id,
-          detail:{tokens,sha256:data.hash,revision:skill.version,source:skill.id.startsWith('workspace:')?'workspace':'graph-pinned'}});
+          detail:{tokens,sha256:data.hash,revision:skill.revision??skill.version,source:skill.sourceKind==='builtin'?'builtin-pinned':skill.id.startsWith('workspace:')?'workspace':'graph-pinned'}});
       }
       return {...data,tokens};
     };
-    if(request.name==='skills.read')return receipt({...skill,references:(skill.references??[]).map(({body,...r})=>({...r,hash:hash(body)})),hash:hash(skill)});
+    if(request.name==='skills.read')return receipt({...skill,references:(skill.references??[]).map(({body,...r})=>({...r,hash:hash(body)})),hash:skill.sourceKind==='builtin'?skill.hash:hash(skill)});
     const reference=skill.references?.find(item=>item.id===args.reference);
     if(!reference)throw new Error('The requested pinned skill reference does not exist.');
     return receipt({skillId:skill.id,version:skill.version,...reference,hash:hash(reference)});
@@ -154,8 +161,11 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
     async model(request, { node, workflow, state, config }) {
       if (!request.native && request.toolNames.some(name => !tool(name)?.connectionId))
         throw new Error('Built-in tools require a native Code Mode node. Migrate this legacy node before execution.');
-      const profile = request.profileId ? state.identity.profiles?.[request.profileId] : state.identity.defaultProfile;
-      if (!profile) throw Object.assign(new Error(`No model profile is configured for '${node.label}'. Set one under Agent Editor > Edit node > Model profile, or select a workspace profile in chat settings.`), { primitiveBudgetExhausted: true });
+      const selectedProfile = request.profileId ? state.identity.profiles?.[request.profileId] : state.identity.defaultProfile;
+      if (!selectedProfile) throw Object.assign(new Error(`No model profile is configured for '${node.label}'. Set one under Agent Editor > Edit node > Model profile, or select a workspace profile in chat settings.`), { primitiveBudgetExhausted: true });
+      const harnessBudget=constrainHarnessBudget(state.identity.harnessBudget,config.configurable?.harnessBudget);
+      const profile={...selectedProfile,numCtx:Math.min(selectedProfile.numCtx??harnessBudget.effective,harnessBudget.effective),harnessBudget};
+      request={...request,harnessBudget};
       const tools = request.toolNames.map(name => {
         const capability = tool(name);
         if (!capability) throw new Error(`Unknown registered tool '${name}'.`);
@@ -165,7 +175,7 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
         const finish = nativeFinishTool(workflow, node, request);
         if (finish) tools.push(finish);
       }
-      const skills = skillsFor(node);
+      const skills = skillsFor(node,state.identity);
       const instructionSkills = (node.settings.instructionSkillIds ?? []).map(id => skills.find(skill => skill.id === id)).filter(Boolean);
       const composedMessages = request.native ? nativeModelMessages({ ...request, systemPrompt: [request.systemPrompt, request.toolNames.includes(CODE_EXECUTE) ? CODE_MODE_INSTRUCTIONS : ''].filter(Boolean).join('\n\n'), instructionSkills, skillDiscovery: node.settings.toolNames.includes('skills.read') && (skills.length || (skillCatalog && state.identity.workspaceId && skillCatalog.count(state.identity.workspaceId).enabled)) ? {
         count: skills.length + (skillCatalog && state.identity.workspaceId ? skillCatalog.count(state.identity.workspaceId).enabled : 0),
@@ -198,8 +208,8 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
       const text = typeof content === 'string' ? content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim() : content;
       if (typeof text === 'string' && /<\/?think>/i.test(text)) throw new Error('Malformed private reasoning markup in model output.');
       const thinking = modelPresentation([{section:'model-response',value:{callId:'chat',body:value}}],'chat').thinking;
-      if (typeof thinking === 'string' && thinking.trim() && state.identity.conversationId) {
-        const message = addMessage(state.identity.conversationId,'assistant','',state.identity.surface,{...metadata(state),...executionNodeContext(),messageKind:'model-activity',providerThinking:thinking,model:profile.model,toolCalls:calls});
+      if (state.identity.conversationId && ((typeof thinking === 'string' && thinking.trim()) || value.usage || value.contextBudget)) {
+        const message = addMessage(state.identity.conversationId,'assistant','',state.identity.surface,{...metadata(state),...executionNodeContext(),messageKind:'model-activity',providerThinking:thinking,model:profile.model,...(calls.length?{toolCalls:calls}:{}),usage:value.usage??null,contextBudget:value.contextBudget??null});
         emit(state.identity.conversationId,'assistant-message',{message});
       }
       if (request.native) {
@@ -298,12 +308,15 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
       } catch(error) {endExecutionSpan(preparation,'failed');throw error;}
     },
     async executeTools(requests, { node, workflow, workflowId, state, config }) {
+      const harnessBudget=constrainHarnessBudget(state.identity.harnessBudget,config.configurable?.harnessBudget);
+      state={...state,identity:{...state.identity,harnessBudget}};
       const db = primitivePersistence(), results = [];
       for (const request of requests) {
         config.signal?.throwIfAborted();
         const row = db.prepare('SELECT * FROM ai_primitive_calls WHERE execution_id=? AND request_id=?').get(state.identity.userMessageId, request.id);
         if (!row || row.fingerprint !== request.fingerprint) throw new Error('Execute requires an unchanged prepared request.');
         const saved = JSON.parse(row.request_json);
+        if(row.status==='canceled')throw Object.assign(new Error('This prepared request was canceled before dispatch.'),{code:'EXECUTION_CANCELED'});
         if (hash({ request: { id: request.id, name: request.name, arguments: request.arguments }, revision: JSON.parse(row.revision_json), codeChangeId: saved.codeChangeId }) !== row.fingerprint) throw new Error('Prepared arguments were modified.');
         if (row.approval_required && !row.approved) throw new Error(`Approval of exact request '${request.id}' is required.`);
         if (row.status === 'completed' || row.status === 'failed') {
@@ -324,6 +337,8 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
             const origin = workflow.nodes.find(item=>item.id===state.native?.origin) ?? node;
             const permitted=codeModeInnerNames((origin.settings.toolNames??[]).filter(name=>node.settings.toolNames.includes(name)),
               name=>Boolean(tool(name)?.connectionId));
+            const previous=state.native?.observations?.findLast(item=>item.name===CODE_SEARCH&&item.success&&item.result?.query===saved.arguments.query);
+            if(previous)throw Object.assign(new Error('This exact discovery query already returned schemas in this execution. Search does not execute tools. Use code.execute to invoke a discovered capability; for workspace.list with its optional arguments use code: return await tools.call("workspace.list", {});. Repeating discovery is not progress.'),{code:'CODE_DISCOVERY_REPEAT'});
             result={requestId:saved.id,name:saved.name,success:true,result:searchCodeModeTools(permitted,tool,saved.arguments.query)};
           }
           else if (saved.name === CODE_EXECUTE) {
@@ -335,7 +350,9 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
             const observed=[];
             const programExecution={...execution(config,state),codeProgramId:saved.id};
             const run=await executeCodeModeProgram(saved.arguments,{
+              resultBytes:harnessBudget.toolResultBytes,
               allowed,resolve:tool,
+              resolveSkill:name=>readPinnedBuiltinSkills(assistantDebugDatabase(),state.identity.userMessageId,[name])[0],
               validate:(c,a)=>validateCapabilityArguments(node.operationVersion===2 && c.nativeSchema ? {...c,schema:c.nativeSchema}:c,a),
               execution:programExecution,approved:Boolean(row.approved),revisions:JSON.parse(row.revision_json)??[],
               approvalRisks:node.settings.approvalRisks??[],
@@ -366,11 +383,13 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
             });
             result={requestId:saved.id,name:saved.name,success:true,result:{
               output:run.result,observations:run.observations,logs:run.logs,steps:run.steps,durationMs:run.durationMs,
-              approvedActionsExecuted:run.approvedActionsExecuted,approvedActionsUnused:run.approvedActionsUnused}};
+              approvedActionsExecuted:run.approvedActionsExecuted,approvedActionsUnused:run.approvedActionsUnused,
+              manifestActionsExecuted:run.manifestActionsExecuted,manifestActionsUnused:run.manifestActionsUnused}};
             if(state.identity.conversationId){
               const event=addMessage(state.identity.conversationId,'assistant',`Code Mode completed: ${run.observations.length} tool calls.`,state.identity.surface,
-                {...metadata(state),requestId:saved.id,messageKind:'code-mode',code:saved.arguments.code,observations:run.observations.map(({requestId,toolCallId,name,success,error})=>({requestId,toolCallId,name,success,...(error?{error:String(error).slice(0,600)}:{})})),
-                  logs:run.logs,steps:run.steps,durationMs:run.durationMs,success:true});
+                {...metadata(state),requestId:saved.id,messageKind:'code-mode',code:codeModeSource(saved.arguments),sourceKind:saved.arguments.template?'host-template':'provided-code',manifestPreview:(saved.arguments.authorizedCalls??[]).map(a=>({name:a.name,arguments:previewToolArguments(a.arguments)})),observations:run.observations.map(({requestId,toolCallId,name,success,error,inputPreview})=>({requestId,toolCallId,name,success,inputPreview:inputPreview??null,...(error?{error:String(error).slice(0,600)}:{})})),
+                  logs:run.logs,steps:run.steps,durationMs:run.durationMs,success:true,
+                  manifestActionsExecuted:run.manifestActionsExecuted,manifestActionsUnused:run.manifestActionsUnused});
               emit(state.identity.conversationId,'assistant-message',{message:event});
             }
           }
@@ -426,7 +445,7 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
           else {
             const message = addMessage(state.identity.conversationId, 'assistant', `Execute ${saved.name}.`, state.identity.surface, { ...metadata(state), requestId: saved.id });
             let call = createToolCall({ conversationId: state.identity.conversationId, messageId: message.id, capability, args: saved.arguments,
-              preview: capability.preview?.(saved.arguments), expectedRevision: JSON.parse(row.revision_json), requiresApproval: false });
+              preview: capability.preview?.(saved.arguments,execution(config,state)), expectedRevision: JSON.parse(row.revision_json), requiresApproval: false });
             if (row.approved) call = updateToolCall(call.id, 'executing', { approved: true });
             linkDebugToolCall(call); emit(state.identity.conversationId, 'tool-call', { toolCall: call });
             if (state.entry?.workspace?.mode === 'plan' && capability.risk !== 'read')
@@ -451,8 +470,8 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
             ...(error.codeModeObservations?{result:{observations:error.codeModeObservations,logs:error.codeModeLogs??[],partial:true}}:{})};
           if(saved.name===CODE_EXECUTE && state.identity.conversationId){
             const event=addMessage(state.identity.conversationId,'assistant',`Code Mode stopped: ${error.message}. Earlier completed calls were not replayed.`,state.identity.surface,
-              {...metadata(state),requestId:saved.id,messageKind:'code-mode',code:saved.arguments.code,
-                observations:(error.codeModeObservations??[]).map(({requestId,toolCallId,name,success,error})=>({requestId,toolCallId,name,success,...(error?{error:String(error).slice(0,600)}:{})})),logs:error.codeModeLogs??[],success:false,error:error.message});
+              {...metadata(state),requestId:saved.id,messageKind:'code-mode',code:codeModeSource(saved.arguments),sourceKind:saved.arguments.template?'host-template':'provided-code',manifestPreview:(saved.arguments.authorizedCalls??[]).map(a=>({name:a.name,arguments:previewToolArguments(a.arguments)})),
+                observations:(error.codeModeObservations??[]).map(({requestId,toolCallId,name,success,error,inputPreview})=>({requestId,toolCallId,name,success,inputPreview:inputPreview??null,...(error?{error:String(error).slice(0,600)}:{})})),logs:error.codeModeLogs??[],success:false,error:error.message});
             emit(state.identity.conversationId,'assistant-message',{message:event});
           }
         }
@@ -463,6 +482,9 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
           if (result.appliedCodeChanges) return addMessage(state.identity.conversationId, 'assistant', 'Approved edit applied; behavior still needs verification.', state.identity.surface, { ...metadata(state), messageKind: 'code-changes', changes: result.appliedCodeChanges, requestId: saved.id });
         })();
         if (message) emit(state.identity.conversationId, 'assistant-message', { message });
+        try{harnessObserver?.recordToolOutcome({workspaceId:state.identity.workspaceId,runId:state.identity.userMessageId,requestId:saved.id,
+          toolName:saved.name,success:result.success,errorCode:result.errorCode??null,sourceSpan:spanId,nodeId:node.id});}
+        catch(error){console.warn('Execution intelligence tool record failed:',error.code??error.name);}
         results.push(result);
       }
       return { results };
@@ -492,7 +514,7 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
         const proposed = state.native?.progress?.nextAction;
         const explanation = requests.length === 1 && proposed?.name === requests[0].name && hash(proposed.arguments) === hash(requests[0].arguments) ? proposed : null;
         presentation = { kind: 'approval', actions: requests.map(request => ({ name: request.name, requestId: request.id, repeated: Boolean(request.repeatedAction), previousResults: request.previousResults ?? [],
-          ...((['workspace.edit', 'workspace.run', 'terminal.open', CODE_EXECUTE].includes(request.name) || request.name.startsWith('web.') || tool(request.name)?.connectionId) ? { preview: tool(request.name).preview(request.arguments) } : {}) })),
+          ...((['workspace.edit', 'workspace.run', 'terminal.open', CODE_EXECUTE].includes(request.name) || request.name.startsWith('web.') || tool(request.name)?.connectionId) ? { preview: tool(request.name).preview(request.arguments,execution(config,state)) } : {}) })),
            ...approvalBrief(requests, explanation), source: 'template' };
         if (node.settings.questionMode === 'model') {
           const responseSchema = { type: 'object', required: ['question','reason','expectedOutcome'], additionalProperties: false, properties: Object.fromEntries(['question','reason','expectedOutcome'].map(key => [key, { type: 'string', minLength: 1, maxLength: 1200 }])) };
@@ -525,6 +547,9 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
       emit(identity.conversationId, 'clarification-required', { clarification });
       return { id: clarification.id, kind: node.settings.kind, prompt, options };
     },
+    async verifyCompletion({identity,config}){
+      return completionGate?completionGate({identity,signal:config?.signal}):{applies:false,allowed:true};
+    },
     async resolveHuman(pending, response, { node, state }) {
       const db = primitivePersistence(), row = db.prepare('SELECT * FROM ai_primitive_human_instances WHERE clarification_id=? AND execution_id=? AND invocation_id=? AND node_id=? AND step=?').get(pending.id, state.identity.userMessageId, state.invocationId ?? 'root', node.id, state.steps ?? 0);
       if (!row) throw new Error('Human response does not belong to this execution.');
@@ -541,9 +566,13 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
       emit(state.identity.conversationId, 'clarification-resolved', { clarificationId: pending.id });
       return { response: savedResponse, approved, requests };
     },
-    async publish(content, { state, node }) {
+    async publish(content, { state, node, config }) {
       const identity = state.identity;
       const previous = getConversation(identity.conversationId)?.messages.find(message => message.payload?.finalAnswer && message.payload?.userMessageId === identity.userMessageId);
+      if(!previous&&completionGate&&node.settings.terminalStatus!=='blocked'){
+        const decision=await completionGate({identity,signal:config?.signal});
+        if(decision?.allowed!==true)throw Object.assign(new Error('Independent completion gate did not pass. Inspect verification evidence before repairing.'),{code:'PROTECTED_VERIFICATION_FAILED'});
+      }
       const evidenceCount = primitivePersistence().prepare("SELECT COUNT(*) AS count FROM ai_primitive_calls WHERE execution_id=? AND status='completed'").get(identity.userMessageId).count;
       const message = previous ?? addMessage(identity.conversationId, 'assistant', content, identity.surface, { ...metadata(state), finalAnswer: true, answerSource: 'model', answerValidation: 'graph-completed', evidenceCount, graphVersion: identity.graphVersion, executionSchemaVersion: 5 });
       const blocked = node.settings.terminalStatus === 'blocked';

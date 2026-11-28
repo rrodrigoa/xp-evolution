@@ -1,20 +1,22 @@
 import {randomUUID,createHash} from 'node:crypto';
 import {Router} from 'express';
 import {createConversation,getConversation} from './assistantStore.js';
+import {codeModeSource} from '../shared/codeModeProtocol.js';
+import {conversationModelUsage} from './assistantSpans.js';
+import {workspaceRunEvidence} from './workspaceRunEvidence.js';
 const fail=(message,status=409)=>{throw Object.assign(new Error(message),{status})};
 const validId=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x);
+function programMetadata(args){try{const source=codeModeSource(args);return {characters:source.length,sourceKind:args.template?'host-template':'provided-code',sha256:createHash('sha256').update(source).digest('hex')};}catch{return {characters:null,sourceKind:'unavailable',sha256:null};}}
 export function pythonTestSummary(result){
-  const text=String(result?.stdout??'')+'\n'+String(result?.stderr??'');
-  const unit=/Ran (\d+) tests? in [\d.]+s/.exec(text),pytest=/(\d+) passed(?:[, ]|$)/m.exec(text);
-  const count=Number(unit?.[1]??pytest?.[1]??0);
-  return {framework:unit?'unittest':pytest?'pytest':null,count,passed:count>0&&result?.verified===true&&result?.exitCode===0&&(unit?/\nOK(?:\s|$)/.test(text):true)};
+  const {testEvidence}=workspaceRunEvidence(result);
+  return {framework:testEvidence.framework,count:testEvidence.count,passed:result?.verified===true&&testEvidence.status==='reported-passed'};
 }
 export function testFailureSummary(result){
  const text=String(result?.stdout??'')+'\n'+String(result?.stderr??'');
  return {tests:[...text.matchAll(/^(?:FAIL|ERROR): ([A-Za-z_][\w.]*)\b/gm)].slice(0,12).map(m=>m[1]),
   exceptionTypes:[...new Set([...text.matchAll(/^([A-Za-z_][\w.]*(?:Error|Exception)):/gm)].map(m=>m[1]))].slice(0,8)};
 }
-export function createUiAcceptance({db,agent,conversations={create:createConversation,get:getConversation}}){
+export function createUiAcceptance({db,agent,verification=null,conversations={create:createConversation,get:getConversation}}){
   const getConversation=conversations.get,createConversation=conversations.create;
   db.exec(`CREATE TABLE IF NOT EXISTS xp_ui_runs(id TEXT PRIMARY KEY,workspace_id TEXT NOT NULL,conversation_id TEXT NOT NULL,created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS xp_ui_commands(id TEXT PRIMARY KEY,run_id TEXT NOT NULL,kind TEXT NOT NULL,payload_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'queued',session_id TEXT,ack_json TEXT,created_at TEXT NOT NULL);`);
@@ -26,12 +28,18 @@ export function createUiAcceptance({db,agent,conversations={create:createConvers
   function flush(){
     // One visible driver at a time, including across tabs and projects.
     if([...clients.values()].some(c=>c.busy))return;
-    const available=[...clients.values()].filter(c=>!c.busy&&c.state?.visible===true).slice(0,1);
+    const available=[...clients.values()].filter(c=>!c.busy&&c.state?.visible===true&&Date.now()-Date.parse(c.state.at)<5000);
     for(const command of db.prepare("SELECT * FROM xp_ui_commands WHERE status='queued' ORDER BY rowid").all()){
-      const client=available.shift();if(!client)break;
+      const payload=JSON.parse(command.payload_json);
+      // Starting in an unrelated tab switches projects and revokes live folder
+      // grants. Wait for the operator's matching visible project instead.
+      const matching=available.filter(c=>c.state.workspaceId===payload.workspaceId&&(!c.state.loading||command.kind==='cancel'&&c.state.conversationId===payload.conversationId));
+      const client=matching.find(c=>c.state.conversationId===payload.conversationId)??matching[0];
+      if(!client)continue;
       client.busy=true;
       db.prepare("UPDATE xp_ui_commands SET status='dispatched',session_id=? WHERE id=? AND status='queued'").run(client.id,command.id);
       client.res.write(`event: command\ndata: ${JSON.stringify({id:command.id,runId:command.run_id,kind:command.kind,...JSON.parse(command.payload_json)})}\n\n`);
+      break; // One command globally; wait for its acknowledgement before another.
     }
   }
   function enqueue(id,kind,payload){
@@ -102,6 +110,11 @@ export function createUiAcceptance({db,agent,conversations={create:createConvers
     if(conversationId&&(!conversation||conversation.workspaceId!==workspaceId))fail('Conversation project mismatch.',403);
     if(!conversation){if(!prompt)fail('A new run needs a prompt.',400);conversation=createConversation({workspaceId,surface:'ai',title:prompt.slice(0,80)});}
     if(prompt&&agent.turnControllers.has(conversation.id))fail('Conversation is already running.');
+    if(req.body.protectedVerification){
+      if(!verification)fail('Protected verification is unavailable.',503);
+      const {suiteId,folderId,operatorConsent}=req.body.protectedVerification;
+      verification.register({workspaceId,conversationId:conversation.id,suiteId,folderId,operatorConsent});
+    }
     const id='acceptance-'+randomUUID();db.prepare('INSERT INTO xp_ui_runs VALUES(?,?,?,?)').run(id,workspaceId,conversation.id,new Date().toISOString());
     enqueue(id,prompt?'start':'show',{workspaceId,conversationId:conversation.id,...(prompt?{prompt}: {})});
     res.status(202).json(status(id));
@@ -124,8 +137,8 @@ export function createUiAcceptance({db,agent,conversations={create:createConvers
       ...(q.name==='workspace.edit'?{operation:q.arguments.operation,path:q.arguments.path,sha256:r?.result?.sha256}:{}),
       ...(q.name==='workspace.read'?{path:q.arguments?.path,characters:typeof r?.result?.contents==='string'?r.result.contents.length:0}:{}),
       ...(q.name==='workspace.search'?{matches:r?.result?.matches?.length??0}:{}),
-      ...(q.name==='code.execute'?{program:{characters:q.arguments?.code?.length??0,authorizedTools:(q.arguments?.authorizedCalls??[]).map(c=>c.name),outputType:Array.isArray(r?.result?.output)?'array':typeof r?.result?.output,...(Array.isArray(r?.result?.output)?{outputItems:r.result.output.length}:{})}}:{}),
-      ...(q.name==='workspace.run'?{verified:r?.result?.verified===true,exitCode:r?.result?.exitCode,testSummary:pythonTestSummary(r?.result),...(!r?.success?{testFailures:testFailureSummary(r?.result)}:{})}:{}),
+      ...(q.name==='code.execute'?{program:{...programMetadata(q.arguments),authorizedTools:(q.arguments?.authorizedCalls??[]).map(c=>c.name),outputType:Array.isArray(r?.result?.output)?'array':typeof r?.result?.output,...(Array.isArray(r?.result?.output)?{outputItems:r.result.output.length}:{})}}:{}),
+      ...(q.name==='workspace.run'?{verified:r?.result?.verified===true,exitCode:r?.result?.exitCode,testSummary:pythonTestSummary(r?.result),...(!r?.success||r?.result?.verified===false?{testFailures:testFailureSummary(r?.result)}:{})}:{}),
       ...(r?.success&&q.name==='web.fetch'&&typeof r.result?.text==='string'?{source:{url:r.result.url,characters:r.result.text.length,textSha256:createHash('sha256').update(r.result.text).digest('hex'),truncated:r.result.truncated===true}}:{}),
       ...(r?.error?{error:String(r.error).slice(0,500)}:{})};});
     res.json({executionId:snapshot.executionId,receipts,tasks,truncated:rows.length===2000});
@@ -137,6 +150,7 @@ export function createUiAcceptance({db,agent,conversations={create:createConvers
     enqueue(row.id,'start',{workspaceId:row.workspace_id,conversationId:row.conversation_id,prompt:prompt.replace(/\r\n?/g,'\n')});res.status(202).json(status(row.id));
   }));
   router.get('/runs/:id/approval',wrap((req,res)=>{const row=run(req.params.id);res.json({approval:getConversation(row.conversation_id)?.clarification??null});}));
+  router.get('/runs/:id/usage',wrap((req,res)=>{const row=run(req.params.id);res.json(conversationModelUsage(row.workspace_id,row.conversation_id));}));
   router.post('/runs/:id/decision',wrap((req,res)=>{
     const row=run(req.params.id),conversation=getConversation(row.conversation_id),{clarificationId,response}=req.body??{};
     if(conversation?.clarification?.id!==clarificationId)fail('Approval changed; review the current card before responding.');

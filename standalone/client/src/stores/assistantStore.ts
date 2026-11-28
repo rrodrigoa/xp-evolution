@@ -61,7 +61,7 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
       ]);
       const conversation = conversations.conversations[0] ?? await assistantApi.createConversation(workspaceId, surface);
       if (epoch !== conversationEpoch || get().workspaceId !== workspaceId) return;
-      set({ profiles: profileList.profiles, activeProfile: profileResult.profile, workspaceContext: workspaceContextResult.document, workspaceSkills: workspaceSkillsResult.skills, conversation, loading: false });
+      set({ profiles: profileList.profiles, activeProfile: profileResult.profile, workspaceContext: workspaceContextResult.document, workspaceSkills: workspaceSkillsResult.skills, conversation, loading: conversation.runtime?.running===true });
     } catch (error) {
       if (epoch === conversationEpoch) set({ error: message(error), loading: false });
     }
@@ -74,7 +74,7 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
     try {
       const conversation = await assistantApi.getConversation(conversationId);
       if (conversation.workspaceId !== get().workspaceId) throw new Error('Conversation belongs to a different project.');
-      if (epoch === conversationEpoch) set({ conversation, context: undefined, loading: false });
+      if (epoch === conversationEpoch) set({ conversation, context: undefined, loading: conversation.runtime?.running===true });
     } catch (error) {
       if (epoch === conversationEpoch) set({ error: message(error), loading: false });
       throw error;
@@ -95,7 +95,7 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
             const responding = get().respondingClarificationId;
             const current = responding && conversation.clarification?.id === responding
               ? { ...conversation, clarification: null, state: 'generating' } : conversation;
-            set({ conversation: current, ...(context ? { context: context.context } : {}) });
+            set({ conversation: current, ...(!responding&&typeof conversation.runtime?.running==='boolean'?{loading:conversation.runtime.running}:{}), ...(context ? { context: context.context } : {}) });
           }
         }
       } finally { refreshInFlight = undefined; }

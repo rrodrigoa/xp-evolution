@@ -1,4 +1,5 @@
 import React from 'react';
+import { normalizeAssistantMarkdown } from '../../../../shared/chatPresentation.js';
 import { FileChangeCard, ApprovalFilePreview } from './FileChanges.jsx';
 import { toolVisual, thinkingLines, groupGitFlow } from '../../../../shared/activityVisuals.js';
 import { TaskTimelineEvent } from './TaskTimeline.jsx';
@@ -65,7 +66,7 @@ export function ExecutionActivity({ item, detail = 'normal', onHistoria, onReque
   }
   const { message } = item;
   if (message?.payload?.messageKind === 'skill-activity') return <SkillTimelineActivity message={message} onHistoria={onHistoria}/>;
-  if (message?.payload?.messageKind === 'code-mode') return <CodeModeActivity message={message} onHistoria={onHistoria} detail={detail}/>;
+  if (message?.payload?.messageKind === 'code-mode') return <CodeModeActivity message={message} toolCalls={conversation?.toolCalls??[]} onHistoria={onHistoria} detail={detail}/>;
   if (message?.payload?.messageKind === 'progress' && Array.isArray(message.payload?.progress?.tasks)) {
     return <TaskTimelineEvent message={message} detail={detail} onHistoria={onHistoria}
       working={conversation?.state === 'generating' && conversation?.messages?.filter(m=>m.payload?.messageKind === 'progress').at(-1)?.id === message.id}/>;
@@ -83,7 +84,7 @@ export function ExecutionActivity({ item, detail = 'normal', onHistoria, onReque
       {payload.finalAnswer && <FileCheck2 size={13} aria-label="Final answer"/>}</div>
     {payload.messageKind === 'code-changes' && Array.isArray(payload.changes) && <details className="assistant-code-changes"><summary>Code changes · {payload.changes.filter(change => change.status === 'completed').length} of {payload.changes.length} completed</summary><ol>{payload.changes.map(change => <li key={change.id}>{change.title} <small>{change.status}</small></li>)}</ol></details>}
     {detail !== 'summary' && (payload.providerThinking || (message.pending && message.role==='assistant')) && <ReasoningTrace value={payload.providerThinking} active={Boolean(message.pending)} verbose={detail === 'verbose'} Markdown={Markdown}/>}
-    {message.role === 'assistant' ? <Markdown>{message.content ?? ''}</Markdown> : <p>{message.content}</p>}
+    {message.role === 'assistant' ? <Markdown>{normalizeAssistantMarkdown(message.content??'',{encoding:payload.contentEncoding??'plain'})}</Markdown> : <p>{message.content}</p>}
     {payload.finalAnswer && (payload.userMessageId || payload.turnId) && <button type="button" className="lv-final-trace" onClick={() => onHistoria(undefined, payload.userMessageId)}><Activity size={13}/> Inspect execution evidence <ExternalLink size={12}/></button>}
   </article>;
 }

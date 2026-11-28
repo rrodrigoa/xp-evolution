@@ -809,9 +809,13 @@ export function listAssistantClarifications(turnId) {
 }
 
 export function resolveAssistantClarification(clarificationId, response) {
-  getDb().prepare("UPDATE ai_clarifications SET status = 'resolved', response = ?, resolved_at = ? WHERE clarification_id = ? AND status = 'pending'")
-    .run(String(response ?? "").trim(), now(), clarificationId);
-  return getAssistantClarification(clarificationId);
+  const value=String(response??'').trim(),db=getDb();
+  return db.transaction(()=>{
+    const changed=db.prepare("UPDATE ai_clarifications SET status='resolved',response=?,resolved_at=? WHERE clarification_id=? AND status='pending'").run(value,now(),clarificationId).changes;
+    const stored=getAssistantClarification(clarificationId);
+    if(!stored||!changed&&(stored.status!=='resolved'||stored.response!==value))throw new Error('The clarification is no longer pending or has a different recorded response.');
+    return stored;
+  })();
 }
 
 export function cancelAssistantConversationWork(conversationId) {
@@ -828,7 +832,13 @@ export function cancelAssistantConversationWork(conversationId) {
     const tools = db.prepare(`UPDATE ai_tool_calls SET status = 'canceled', error = 'Canceled by the user.', completed_at = ?
       WHERE conversation_id = ? AND status IN ('pending','executing')`)
       .run(timestamp, conversationId).changes;
-    return turns + tasks + tools;
+    const clarifications=db.prepare("UPDATE ai_clarifications SET status='canceled',response='Canceled by the user.',resolved_at=? WHERE conversation_id=? AND status='pending'").run(timestamp,conversationId).changes;
+    if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='ai_primitive_calls'").get()&&db.prepare("SELECT 1 FROM sqlite_master WHERE name='ai_primitive_runs'").get()){
+      db.prepare(`UPDATE ai_primitive_calls SET status='canceled',approved=0,
+        result_json=json_object('requestId',request_id,'name',json_extract(request_json,'$.name'),'success',json('false'),'errorCode','EXECUTION_CANCELED','error','Canceled before dispatch.')
+        WHERE status='prepared' AND execution_id IN (SELECT execution_id FROM ai_primitive_runs WHERE conversation_id=?)`).run(conversationId);
+    }
+    return turns + tasks + tools + clarifications;
   });
   return transaction();
 }
@@ -866,9 +876,10 @@ export function addMessage(conversationId, role, content, surface, payload = nul
   return listMessages(conversationId).find(message => message.id === messageId);
 }
 
-export function listMessages(conversationId, limit = 60) {
-  return getDb().prepare(`SELECT * FROM ai_messages WHERE conversation_id = ? ORDER BY sequence DESC LIMIT ?`)
-    .all(conversationId, limit).reverse().map(row => ({
+export function listMessages(conversationId, limit = 60, before = null, after = null) {
+  const newer=after!==null;
+  const rows=newer?getDb().prepare(`SELECT * FROM ai_messages WHERE conversation_id = ? AND sequence > ? ORDER BY sequence ASC LIMIT ?`).all(conversationId,after,limit):getDb().prepare(`SELECT * FROM ai_messages WHERE conversation_id = ? AND (? IS NULL OR sequence < ?) ORDER BY sequence DESC LIMIT ?`).all(conversationId,before,before,limit).reverse();
+  return rows.map(row => ({
       id: row.message_id,
       sequence: row.sequence,
       role: row.role,

@@ -1,11 +1,29 @@
 // Commands go to the connected visible UI; no direct agent submission here.
 import fs from 'node:fs/promises';
-const [command,id,value,count]=process.argv.slice(2);
-const base=new URL(process.env.XP_EVOLUTION_URL??'http://127.0.0.1:8780');
+import {digestJson} from '../server/deterministicHarness.js';
+const args=process.argv.slice(2),urlOption=args[0]?.startsWith('--url=')?args.shift().slice(6):null;
+const [command,id,value,count]=args;
+const base=new URL(urlOption??process.env.XP_EVOLUTION_URL??'http://127.0.0.1:8780');
+process.env.XP_EVOLUTION_URL=base.href.replace(/\/$/,'');
 if(!['127.0.0.1','localhost','[::1]'].includes(base.hostname))throw new Error('Acceptance control is local only.');
 async function request(path,body){const r=await fetch(new URL('/api/acceptance/'+path,base),{method:body?'POST':'GET',headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined});const data=await r.json();if(!r.ok)throw new Error(data.error);return data;}
 let result;
-if(command==='watch'){
+async function service(route){const response=await fetch(new URL('/api/'+route,base));const value=await response.json();if(!response.ok)throw new Error(value.error??'Local service request failed');return value;}
+if(command==='service-status'){
+ const ready=await service('ready'),runtime=await service('runtime/status').catch(()=>null),grant=await service('coding-workspace');
+ result={ready:ready.ready,runtime,grants:(grant.roots??(grant.granted?[grant]:[])).map(({workspaceId,folderId,duration,expiresAt,write,terminal})=>({workspaceId,folderId,duration,expiresAt,write,terminal}))};
+}
+else if(command==='active-agent'){
+ const catalog=await service('assistant/workflows?workspaceId='+encodeURIComponent(id));const active=catalog.workflows.find(workflow=>workflow.id===catalog.activeId);
+ if(!active)throw new Error('No active saved agent');result={id:active.id,version:active.version,graphHash:digestJson(active.definition),budgets:active.definition.nodes.filter(node=>node.handler==='llm').map(node=>({id:node.id,maxModelCalls:node.settings.maxModelCalls,maxNoProgressCalls:node.settings.maxNoProgressCalls,maxRepeatedCalls:node.settings.maxRepeatedCalls}))};
+}
+else if(command==='records'){
+ const filters=value?JSON.parse(value):{};const query=new URLSearchParams({workspaceId:id});
+ for(const [key,item]of Object.entries(filters)){if(!['kind','runId','caseId','graphHash','nodeId','toolName','author','reviewer','failureSignature','from','to','cursor','limit'].includes(key))throw new Error('Unknown evidence filter: '+key);query.set(key,String(item));}
+ const page=await service('evolution/evidence?'+query);
+ result=count==='full'?page:{...page,records:page.records.map(entry=>({kind:entry.kind,id:entry.recordId,sha256:entry.sha256,author:entry.author,recordedAt:entry.recordedAt,...Object.fromEntries(['runId','caseId','nodeId','toolName','outcome','status','symptom','graphHash','sourceReceipt','sourceSpan'].filter(key=>entry.record[key]!==undefined).map(key=>[key,entry.record[key]]))}))};
+}
+else if(command==='watch'){
   process.env.XP_E2E_RUN=id;
   if(value==='--approve-tetris')process.env.XP_E2E_APPROVE_TETRIS='1';
   await import('../tests/tetris-acceptance.mjs');
@@ -26,6 +44,7 @@ else if(command==='send')result=await request('runs/'+id+'/message',{prompt:awai
 else if(command==='review')result=await request('runs/'+id+'/approval');
 else if(command==='diagnostics')result=await request('runs/'+id+'/diagnostics'+(value?'?kind='+encodeURIComponent(value)+'&limit='+Math.max(1,Math.min(64,Number(count)||8)):''));
 else if(command==='evidence')result=await request('runs/'+id+'/evidence');
+else if(command==='usage')result=await request('runs/'+id+'/usage');
 else if(command==='approve'||command==='deny')result=await request('runs/'+id+'/decision',{clarificationId:value,response:command});
 else if(command==='show'||command==='cancel')result=await request('runs/'+id+'/'+command,{});
 else throw new Error('Usage: sessions | start PROJECT PROMPT_FILE | adopt PROJECT CONVERSATION | status RUN | review RUN | approve/deny RUN REVIEW_ID | show/cancel RUN');

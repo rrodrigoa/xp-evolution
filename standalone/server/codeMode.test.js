@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { interpretCodeMode, parseCodeMode } from './codeModeInterpreter.js';
-import { CODE_SEARCH, CODE_EXECUTE, visibleCodeModeTools, searchCodeModeTools } from '../shared/codeModeProtocol.js';
+import { CODE_SEARCH, CODE_EXECUTE, codeModeSource,visibleCodeModeTools, searchCodeModeTools } from '../shared/codeModeProtocol.js';
 import { inspectCodeModeAuthorization, executeCodeModeProgram } from './codeModeRuntime.js';
 
 const read={name:'workspace.read',risk:'read',description:'Read a project file',schema:{type:'object',properties:{path:{type:'string'}},required:['path']}};
@@ -12,6 +12,64 @@ const registry=new Map([read,search,write,terminal].map(x=>[x.name,x]));
 const resolve=name=>registry.get(name),allowed=[...registry.keys()];
 const validate=(tool,args)=>Object.keys(tool.schema?.properties??{}).filter(p=>tool.schema.required?.includes(p)&&!(p in args)).map(x=>'missing '+x);
 const execContext={identity:{workspaceId:'w',conversationId:'conv',userMessageId:'turn-long-token'}};
+
+test('a null no-op and an entirely unused exact manifest fail with actionable evidence rather than transport success',async()=>{
+ const h=harness();await assert.rejects(executeCodeModeProgram({code:'return null;'},h.props),error=>error.code==='CODE_NO_ACTION'&&error.codeModeObservations.length===0);
+ const args={code:'return "not dispatched";',authorizedCalls:[{name:'workspace.read',arguments:{path:'a.py'}}]};
+ const auth=await inspectCodeModeAuthorization(args,h.props);await assert.rejects(executeCodeModeProgram(args,{...h.props,revisions:auth.revisions}),/dispatched none/);
+ assert.equal(h.log.length,0);
+ const legitimate=await executeCodeModeProgram({code:'return await tools.describe("workspace.read");'},h.props);assert.equal(legitimate.result.name,'workspace.read');
+});
+
+test('schema discovery is labeled and supplies an executable example only for a read tool with no required input',()=>{
+ const list={name:'workspace.list',risk:'read',schema:{type:'object',properties:{},required:[]}};
+ let value=searchCodeModeTools([list.name],()=>list,'workspace list');
+ assert.equal(value.discoveryOnly,true);assert.equal(value.query,'workspace list');
+ assert.equal(value.executionExample.name,'code.execute');assert.equal(value.executionExample.arguments.code,'return await tools.call("workspace.list", {});');
+ assert.equal(searchCodeModeTools([read.name],()=>read,'workspace read').executionExample,undefined);
+ assert.equal(searchCodeModeTools([write.name],()=>write,'workspace edit').executionExample,undefined);
+ assert.deepEqual(searchCodeModeTools([],()=>assert.fail(),'workspace').matches,[]);
+});
+test('fixed action template uses only exact approved entries, preserves source text once and leaves custom code unchanged',async()=>{
+ const h=harness(),contents='print("Tetris \\u2588")\n# Windows C:\\new\\test\n';
+ const args={template:'apply_actions',authorizedCalls:[{name:'workspace.edit',arguments:{path:'render.py',content:contents}}]};
+ const source=codeModeSource(args);assert.ok(!source.includes(contents));assert.match(source,/tools\.action\(index\)/);
+ const auth=await inspectCodeModeAuthorization(args,h.props);
+ await assert.rejects(executeCodeModeProgram(args,{...h.props,revisions:auth.revisions}),/approved manifest/);
+ const result=await executeCodeModeProgram(args,{...h.props,approved:true,revisions:auth.revisions});
+ assert.equal(result.approvedActionsExecuted,1);assert.equal(h.log[0].args.content,contents);
+ const original='// literal source\nreturn "C:\\\\new";';assert.equal(codeModeSource({code:original}),original);
+ assert.throws(()=>codeModeSource({...args,code:'return 0;'}),/no code field/);
+ assert.throws(()=>codeModeSource({template:'arbitrary',authorizedCalls:[]}),/apply_actions/);
+ const stale=auth.revisions.map(item=>item.index===-1?{...item,revision:'0'.repeat(64)}:item);
+ await assert.rejects(executeCodeModeProgram(args,{...h.props,approved:true,revisions:stale}),/source changed/);
+ await assert.rejects(executeCodeModeProgram(args,{...h.props,approved:true,revisions:auth.revisions.filter(item=>item.index!==-1)}),/pin is missing/);
+});
+test('fixed template stops after an actual failed leaf, retains its receipt and leaves later actions unused',async()=>{
+ const h=harness();let invoked=0;h.props.invoke=async()=>{invoked++;return {success:false,error:'measured failure'};};
+ const args={template:'apply_actions',authorizedCalls:[{name:'workspace.edit',arguments:{path:'a',content:'one'}},{name:'workspace.edit',arguments:{path:'b',content:'two'}}]};
+ const auth=await inspectCodeModeAuthorization(args,h.props),result=await executeCodeModeProgram(args,{...h.props,approved:true,revisions:auth.revisions});
+ assert.equal(invoked,1);assert.equal(result.observations[0].success,false);assert.equal(result.approvedActionsUnused,1);
+});
+
+test('read-only template records twelve declared inputs, eleven actual leaf attempts and the unused final action',async()=>{
+ const h=harness();let invoked=0;h.props.invoke=async()=>({success:++invoked!==11,result:{value:invoked},...(invoked===11?{error:'Actual failed leaf'}:{})});
+ const args={template:'apply_actions',authorizedCalls:Array.from({length:12},(_,i)=>({name:'workspace.read',arguments:{path:'input-'+i}}))};
+ const auth=await inspectCodeModeAuthorization(args,h.props),result=await executeCodeModeProgram(args,{...h.props,revisions:auth.revisions});
+ assert.equal(auth.requiresApproval,false);assert.equal(invoked,11);assert.equal(result.observations.length,11);
+ assert.deepEqual(result.observations.map(item=>item.manifestIndex),Array.from({length:11},(_,i)=>i));
+ assert.equal(result.observations[10].success,false);assert.equal(result.manifestActionsExecuted,11);assert.equal(result.manifestActionsUnused,1);
+ assert.equal(result.approvedActionsExecuted,0);assert.equal(result.approvedActionsUnused,0);
+});
+test('literal text selection supports bounded index searches without exposing regex or Node globals',async()=>{
+ const run=source=>interpretCodeMode(source,{call:()=>assert.fail('Text transforms must not dispatch a product tool')});
+ const value=await run('const text="Header\\nTetris controls\\nFooter"; const start=text.indexOf("Tetris"); return {start,last:text.lastIndexOf("\\n"),excerpt:text.slice(start,start+15)};');
+ assert.deepEqual(value.result,{start:7,last:22,excerpt:'Tetris controls'});
+ await assert.rejects(run('return "text".indexOf({});'),/literal search text/);
+ await assert.rejects(run('return "text".indexOf("t",0.5);'),/integer position/);
+ await assert.rejects(run('return Promise.all([]);'),/Unknown variable 'Promise'/);
+ await assert.rejects(run('return "text".replace(/t/g,"x");'),/Regular expressions/);
+});
 test('failed behavior runs return their real diagnostics to the program while remaining failed evidence',async()=>{
  const h=harness();h.props.invoke=async()=>({success:false,error:'Command exited with code 1.',result:{exitCode:1,verified:false,stderr:'FAIL: rotation\nAssertionError: wrong cells',stdout:''}});
  const r=await executeCodeModeProgram({code:'const r=await tools.call("workspace.read",{path:"test-result"}); return {ok:r.success,details:r.result};'},h.props);

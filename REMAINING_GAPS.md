@@ -3,6 +3,17 @@
 The application builds and runs, and the recorded checks pass. It is **not being
 declared production-ready or fully accepted against every V10 release gate**.
 
+V2 adds further requirements. See
+[IMPLEMENTATION_STATUS_V2.md](docs/evolution/IMPLEMENTATION_STATUS_V2.md) for the
+current issue/milestone record. In particular, fresh M0 acceptance, complete M1
+provenance/retention and teacher corpus, protected adversarial evaluation and
+completion integration, M3–M5 phase evidence, large-context allocation, full native
+and browser matrices and final V2 package verification remain open. The original
+32 acceptance IDs are retained; currently 26 are TODO in the full regression run
+(the expanded strict gate includes populated migration: seven pass, 25 TODO).
+Do not infer completion from
+the older V10 results or from new fixture/unit checks.
+
 1. **Real >1,000-skill retrieval evaluation:** nine allowlisted publisher trees total
    637 SKILL.md paths. The measured licensed corpus has 417 imports; 1,200 synthetic
    paths prove capacity only. Ranking needs an independently judged, broader corpus,
@@ -23,9 +34,12 @@ declared production-ready or fully accepted against every V10 release gate**.
    graph runs remain under verification. One example also cannot establish universal
    coding reliability. Terminal execution/approval recovery was separately verified
    with a deterministic model protocol fixture.
-5. **Existing production-state migration and adversarial matrix:** fresh on-disk
-   execution reopening and native SQLite revision/isolation tests passed. Full backup,
-   restore and upgrade of a populated operator database, all GitHub rate-limit/stale/
+5. **Adversarial matrix:** a copied populated production database now passed native
+   SQLite migration, exact preservation of original rows, pending approval/browser
+   checks, and rollback through the actual baseline application. See the V2 status
+   document and `evidence/harness-v2/migration/verification.json`. Fresh on-disk
+   execution reopening and native SQLite revision/isolation tests also passed.
+   All GitHub rate-limit/stale/
    removed/relicensed-source cases, Unicode/case-collision cases and exhaustive
    prompt-injection review still need independent release verification. Recognized
    licensing is not a safety assessment.
@@ -33,10 +47,12 @@ declared production-ready or fully accepted against every V10 release gate**.
    MCP integration, an operator-provided repository prompt check, and the autonomous
    live terminal/model scenario are skipped in the cumulative suite because their
    opt-in fixtures/configuration are absent. These skips are not counted as passes.
-7. **ConPTY cleanup diagnostics:** node-pty 1.1.0 can emit AttachConsole helper errors
-   during forced closure even though session behavior tests pass. Attempts to wait
-   for natural exit or use its DLL mode caused worker lifecycle problems and were
-   reverted. Resolve and independently verify child-process cleanup before release.
+7. **ConPTY lifetime matrix:** the earlier AttachConsole/process cleanup defect now
+   has a Windows Job Object guardian and a narrowly pinned node-pty 1.1.0 adapter.
+   Real tests verify background-child termination on close, natural parent exit and
+   guardian crash; a crash never claims verified cleanup. Native terminal/approval/
+   revocation tests pass without AttachConsole errors. Full combined junction,
+   alias, stale-approval and crash/cancellation coverage remains under FOLDER-03.
 8. **Distribution performance:** the production JavaScript bundle is about 4.06 MB
    before gzip. Vite emits a chunk-size warning. Installed-platform distribution and
    sustained-load profiling remain outstanding; this handoff is a source release.

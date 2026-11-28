@@ -26,12 +26,15 @@ assert.equal(grant.workspaceId,workspaceId,'Grant belongs to another project');
 const candidateRoot=await fs.realpath(grant.root);
 assert.ok(candidateRoot.toLowerCase().startsWith((root+path.sep).toLowerCase()),'Scenario writes must stay in this checkout');
 assert.ok(!['standalone','docs','.git'].some(part=>path.relative(root,candidateRoot).split(path.sep)[0]===part),'Grant a disposable candidate folder, not product sources');
-if(!run)run=(await api('runs',{workspaceId,prompt:TETRIS_PROMPT})).id;
+if(!run)run=(await api('runs',{workspaceId,prompt:TETRIS_PROMPT,
+ ...(process.env.XP_E2E_PROTECTED_COMPLETION==='1'?{protectedVerification:{suiteId:'tetris-behavior-v1',folderId:grant.folderId,operatorConsent:true}}:{})})).id;
 console.log(JSON.stringify({run,report}));
 let last='',finished=false;const deadline=Date.now()+Number(process.env.XP_E2E_TIMEOUT_MS??1800000),decisions=new Set();
 try{
   while(Date.now()<deadline){
     const s=await api('runs/'+run);
+    const currentGrant=await fetch(new URL('/api/coding-workspace',base)).then(response=>response.json());
+    assert.ok(currentGrant.granted&&currentGrant.workspaceId===workspaceId&&currentGrant.root===grant.root,'Disposable folder lease changed or was revoked during acceptance; do not continue without operator review.');
     if(process.env.XP_E2E_REQUIRE_EXACT==='1')assert.equal(s.promptHash,createHash('sha256').update(TETRIS_PROMPT).digest('hex'),'The exact scenario prompt was replaced by a follow-up.');
     const compact={state:s.state,node:s.node?.nodeId,approval:s.approval?.id,receipts:s.toolReceipts.total??s.toolReceipts.sampleSize,ui:s.commands[0]?.status,submissionObserved:s.submissionObserved};
     const key=JSON.stringify(compact);if(key!==last){console.log(key);await fs.appendFile(path.join(report,run+'.jsonl'),JSON.stringify({at:new Date().toISOString(),...compact})+'\n');last=key;}
@@ -70,8 +73,19 @@ try{
   assert.equal(oracle.exitCode,0,'Independent candidate contract failed; see '+oracle.report);
   console.log(JSON.stringify({candidate:'passed',run,report:oracle.report}));
 }catch(error){
+  // Keep the visible UI alive long enough to acknowledge Stop. Closing the test
+  // browser first would leave an unfinished model execution without its driver.
+  let stopEvidence=null;
+  try{
+    let current=await api('runs/'+run);
+    if(current.running||current.approval){
+      await api('runs/'+run+'/cancel',{});const stopDeadline=Date.now()+10000;
+      do{current=await api('runs/'+run);if(!current.running&&!current.approval)break;await new Promise(resolve=>setTimeout(resolve,200));}while(Date.now()<stopDeadline);
+      stopEvidence={running:current.running,approval:current.approval?.id??null,command:current.commands[0],stopped:!current.running&&!current.approval};
+    }
+  }catch(stopError){stopEvidence={stopped:false,error:stopError.message};}
   const diagnostics=await api('runs/'+run+'/diagnostics').catch(e=>({error:e.message}));
   const evidence=await api('runs/'+run+'/evidence').catch(e=>({error:e.message}));
-  await fs.writeFile(path.join(report,run+'-failure.json'),JSON.stringify({error:error.message,diagnostics,evidence},null,2));
+  await fs.writeFile(path.join(report,run+'-failure.json'),JSON.stringify({error:error.message,stopEvidence,diagnostics,evidence},null,2));
   console.error(error.message);process.exitCode=1;
 }

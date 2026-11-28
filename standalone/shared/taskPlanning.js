@@ -13,7 +13,7 @@ const MAX_TOTAL = 80;
 const MAX_TITLE = 300;
 export function taskPlanCorrection(progress,observations=[]){
   const brief=t=>({id:t.id,title:t.title,status:t.status,...(t.evidenceReferences?{evidenceReferences:t.evidenceReferences}:{}),...(t.subtasks?.length?{subtasks:t.subtasks.map(brief)}:{})});
-  return {currentTaskId:progress?.currentTaskId??null,tasks:(progress?.tasks??[]).map(brief),
+  return {revision:progress?.revision??null,currentTaskId:progress?.currentTaskId??null,tasks:(progress?.tasks??[]).map(brief),
     successfulReceipts:observations.filter(o=>o.success&&!['agent.report_progress','agent.report_changes','code.search','code.execute'].includes(o.name)).slice(-8).map(o=>({requestId:o.requestId,name:o.name,...(o.result?.verified===true?{verified:true}:{})}))};
 }
 
@@ -84,6 +84,18 @@ function eventType(before, after) {
 }
 export function reconcileTaskPlan(report, previous = null, observations = []) {
   if (!report || typeof report !== 'object' || Array.isArray(report)) bad('report must be an object.');
+  if(report.updates!==undefined){
+    if(report.tasks!==undefined||!previous?.tasks?.length||!Number.isSafeInteger(previous.revision)||report.expectedRevision!==previous.revision)bad('narrow updates require the exact current persisted revision and no tasks field.');
+    if(!Array.isArray(report.updates)||report.updates.length<1||report.updates.length>20)bad('provide 1–20 bounded status updates.');
+    const changes=new Map();
+    for(const update of report.updates){
+      if(!update||typeof update.id!=='string'||!STATES.has(update.status)||changes.has(update.id)||Object.keys(update).some(key=>!['id','status','evidenceReferences','reason'].includes(key)))bad('unique existing task IDs and status/evidence fields only.');
+      changes.set(update.id,update);
+    }
+    const tasks=structuredClone(previous.tasks),patch=task=>{const update=changes.get(task.id);if(update){Object.assign(task,update);changes.delete(task.id);}for(const child of task.subtasks??[])patch(child);};
+    tasks.forEach(patch);if(changes.size)bad('status update cannot create or rename tasks.');
+    const {updates:_updates,expectedRevision:_expected,...rest}=report;report={...rest,tasks};
+  }
   const summary = normalizedText(report.summary,'summary');
   if (!Array.isArray(report.tasks) || report.tasks.length > MAX_TOP) bad(`tasks must be a full snapshot containing up to ${MAX_TOP} outcomes.`);
   const ids = new Set();

@@ -14,13 +14,13 @@ export function protectProjectToolCapabilities(tools, getGrant) {
   for (const tool of tools) {
     if (!tool || typeof tool.name !== 'string' || typeof tool.execute !== 'function') throw new TypeError('Expected an executable named coding capability.');
     if (tool.__langvisionProjectBound) continue;
-    for (const method of ['execute', 'revision', 'preflight']) {
+    for (const method of ['execute', 'revision', 'preflight', 'preview']) {
       if (typeof tool[method] !== 'function') continue;
       const original = tool[method];
       tool[method] = function (...args) {
         const context = args[1];
         const workspaceId = context?.identity?.workspaceId;
-        const grant = getGrant();
+        const grant = getGrant(args[0],context);
         // No fall-through for ambiguous identities. The grant is valid only for
         // the bound project; the grant's own expiry/root checks run downstream.
         if (!grant?.granted || !workspaceId || workspaceId !== grant.workspaceId) throw denied();

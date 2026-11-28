@@ -62,10 +62,12 @@ const subtaskSchema = {type:'object',additionalProperties:false,required:['id','
   evidenceReferences:{type:'array',maxItems:20,items:{type:'string',minLength:1,maxLength:150}},
   reason:{type:'string',maxLength:1200}
 }};
-export const PROGRESS_CAPABILITY = { name: PROGRESS_TOOL, risk: 'read', version: 1,
-  description: 'Publish a brief user-visible progress update and update the request outcomes checklist. This is public explanation, not private reasoning and not evidence that product actions succeeded. Use stable task IDs; include nextAction rationale before asking approval.',
-  schema: { type: 'object', required: ['summary','tasks'], additionalProperties: false, properties: {
+export const PROGRESS_CAPABILITY = { name: PROGRESS_TOOL, risk: 'read', version: 2,
+  description: 'Publish the initial full tasks checklist once. Later prefer updates:[{id,status,evidenceReferences}] with the exact current expectedRevision; the host retains unchanged task titles and completed evidence. This is public progress, not execution proof. Exact successful receipt IDs are still required.',
+  schema: { type: 'object', required: ['summary'],oneOf:[{required:['tasks'],properties:{tasks:{}}},{required:['updates','expectedRevision'],properties:{updates:{},expectedRevision:{}}}], additionalProperties: false, properties: {
     summary: text,
+    expectedRevision:{type:'integer',minimum:1,description:'Exact current persisted plan revision, required for narrow status updates.'},
+    updates:{type:'array',minItems:1,maxItems:20,description:'Existing task/subtask IDs only. The host preserves every other field and checks the resulting full plan.',items:{type:'object',additionalProperties:false,required:['id','status'],properties:{id:{type:'string',pattern:'^[A-Za-z0-9_-]{1,80}$'},status:{enum:['pending','active','completed','blocked','canceled']},evidenceReferences:{type:'array',maxItems:20,items:{type:'string',minLength:1,maxLength:150}},reason:{type:'string',minLength:1,maxLength:1200}}}},
     currentTaskId: {type:['string','null'],description:'Stable ID of the ONE task being executed now; null when none is executing. Other not-started tasks should be pending.'},
     currentSubtaskId: {type:['string','null'],description:'Optional stable ID of the one active child of the current task.'},
     planChangeReason: { ...text, description: 'Explain investigation-driven changes to the plan. Required when removing a previously listed outcome.' },

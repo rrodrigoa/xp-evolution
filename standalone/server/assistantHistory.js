@@ -1,6 +1,7 @@
 import { assistantDebugDatabase, getConversation, archiveConversation, createConversation } from './assistantStore.js';
 import { listAssistantExecutions,activeAssistantTranslations } from './assistantExecutions.js';
 import { canClearAssistantConversation } from '../shared/assistantHistoryPolicy.js';
+import {createExecutionIntelligenceStore} from './executionIntelligenceStore.js';
 import { clearUnreferencedDebugArtifacts } from './assistantDebugTrace.js';
 
 export const busyHistory = () => Object.assign(new Error('Finish or cancel the agent execution before clearing.'),{status:409});
@@ -26,7 +27,8 @@ export function clearWorkspaceAiHistory(workspaceId,isRunning=()=>false) {
   return db.transaction(()=>{
     for(const row of db.prepare('SELECT conversation_id,state FROM ai_conversations WHERE workspace_id=? AND archived=0').all(workspaceId)) {
       const pending=db.prepare("SELECT 1 FROM ai_tool_calls WHERE conversation_id=? AND status IN ('pending','executing') LIMIT 1").get(row.conversation_id);
-      if(isRunning(row.conversation_id)||pending||!canClearAssistantConversation({state:row.state}))throw busyHistory();
+      const pendingReview=db.prepare("SELECT 1 FROM ai_clarifications WHERE conversation_id=? AND status='pending' LIMIT 1").get(row.conversation_id);
+      if(isRunning(row.conversation_id)||pending||pendingReview||!canClearAssistantConversation({state:row.state}))throw busyHistory();
     }
     if([...activeAssistantTranslations.values()].includes(workspaceId))throw busyHistory();
     const count=db.prepare('SELECT COUNT(*) AS count FROM ai_executions WHERE workspace_id=?').get(workspaceId).count;
@@ -43,6 +45,8 @@ export function clearWorkspaceAiHistory(workspaceId,isRunning=()=>false) {
       if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ai_execution_spans'").get())db.prepare('DELETE FROM ai_execution_spans WHERE workspace_id=?').run(workspaceId);
       clearUnreferencedDebugArtifacts(db,hashes);
     }
+    createExecutionIntelligenceStore(db).purge(workspaceId,{reason:'history-cleared'});
+    if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lv_harness_candidates_v1'").get())db.prepare('DELETE FROM lv_harness_candidates_v1 WHERE workspace_id=?').run(workspaceId);
     return {cleared:count};
   })();
 }

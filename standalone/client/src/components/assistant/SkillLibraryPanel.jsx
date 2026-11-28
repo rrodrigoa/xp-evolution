@@ -1,4 +1,5 @@
 import { SkillsLibrary } from './ProjectRail.jsx';
+import { BuiltinToolSkills } from './BuiltinToolSkills.jsx';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpenCheck, BookMarked, Search, FolderSearch, Layers3, Download, ShieldCheck, ShieldAlert, CircleCheck,
   ChevronDown, ExternalLink, GitBranch, Check, Sparkles, FileText, PencilLine, History, Fingerprint, AlertTriangle, LoaderCircle } from 'lucide-react';
@@ -43,6 +44,7 @@ export function SkillLibraryPanel({workspaceId}){
   const choose=item=>{setSelected(item);setLoaded(null);setKnowledge(item?.projectAppendix??'');setReason('Documented project-specific coding practice');};
   async function showEnabled(item){return api(`/entries/preview?id=${encodeURIComponent(item.id)}`);}
   return <main className="lv-sk-page" data-testid="skill-studio">
+    <BuiltinToolSkills/>
     <header className="lv-sk-hero"><span className="lv-sk-eyebrow"><BookOpenCheck size={16}/> AGENT KNOWLEDGE ENGINE · V10</span>
       <h1>Skill Atlas</h1><p>Search publisher metadata and inspect pinned instructions. License recognition does not establish safety or quality; review each skill before enabling it for this project.</p>
       <div className="lv-sk-stats"><span><strong>{fmt(counts.discovered)}</strong><small>Discovered</small></span><span><strong>{fmt(counts.hydrated)}</strong><small>License-verified</small></span><span><strong>{fmt(counts.enabled)}</strong><small>Enabled here</small></span></div>

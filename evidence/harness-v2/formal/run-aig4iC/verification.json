@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "scope": "Bounded engineering/promotion specification; runtime phase correspondence remains a separate acceptance gate.",
+  "image": "eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d",
+  "jarHash": "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88",
+  "specHash": "773f295b64baab69f17a45b820cbe92c694de7eb5647dee5e4e6c6d9589784e0",
+  "configHash": "9e0d3fe6722bcc2de83c19612a07c254d78095262645491ffc21a67f1b212f50",
+  "protected": {
+    "exitCode": 0,
+    "logHash": "5f291a42775f26e982b82b24613ccd77ea5e67bd7a471df6acbb76626bb9d51a"
+  },
+  "negativeControl": {
+    "exitCode": 12,
+    "logHash": "2db576e11f7e0fd8ed49c2fbccffae52464361bac3bd078ef4d12422961b5fb1"
+  },
+  "at": "2026-11-27T03:43:31.273Z"
+}

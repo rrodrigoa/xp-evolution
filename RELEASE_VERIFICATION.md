@@ -3,6 +3,15 @@
 Status: runnable V10 integration candidate. **Release acceptance is incomplete.**
 Read REMAINING_GAPS.md before deployment or any production-ready claim.
 
+V2 work is in progress on 26 November 2026. The V10 results below are historical;
+current V2 integration, measured checks and open gates are recorded in
+[IMPLEMENTATION_STATUS_V2.md](docs/evolution/IMPLEMENTATION_STATUS_V2.md).
+The latest complete Windows-enabled V2 regression run has 393 cases: 364 passed,
+zero failed, three skipped and 26 TODOs. These include six passing named acceptance
+cases. The expanded strict gate, including populated migration/rollback, reports
+seven passes, zero failures and 25 TODOs (intentional exit 1). No V2 release-readiness claim or phase
+promotion is authorized by these partial results.
+
 ## Inputs and integration
 
 - Clean local clone of upstream `rrodrigoa/xp-libs-langvision` at

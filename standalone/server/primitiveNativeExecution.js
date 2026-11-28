@@ -104,6 +104,10 @@ export async function executeNativePrimitive({ node, workflow, definition, state
         if (edge.id === 'ready_to_verify' && native.codeChanges?.some(change => ['pending', 'active'].includes(change.status))) throw new Error('Update the code-change snapshot with evidence for the current change, then finish the remaining changes before verification.');
         const unfinished = native.progress?.tasks?.filter(task => !['completed', 'blocked', 'canceled'].includes(task.status)) ?? [];
         if (s.requirePlan && target?.handler === 'end' && unfinished.length) throw new Error(`Call agent.report_progress with the full checklist before finishing. Still open: ${unfinished.map(task => `${task.id} (${task.title})`).join(', ')}. Use actual evidence or explicitly explain why a task is blocked or out of scope.`);
+        if(target?.handler==='end'&&target.settings?.terminalStatus!=='blocked'&&adapters.verifyCompletion){
+          const verification=await adapters.verifyCompletion({identity:state.identity,config});
+          if(verification?.applies&&!verification.allowed)throw Object.assign(new Error('Protected host verification rejected completion: '+verification.reason+'.'+(verification.failedCases?.length?' Failed behavior cases: '+verification.failedCases.join(', ')+'.':'')+' Correct the implementation and its actual task tests; model statements cannot satisfy this gate.'),{code:'PROTECTED_VERIFICATION_REQUIRED'});
+        }
         adapters.nativeDecision?.(call, { node, workflow, state }, { status: 'completed', edgeId: edge.id, nextNodeId: edge.target });
         session.transcript.push(toolMessage(call, { success: true, exit: edge.id }));
         // A later invocation of this node starts a new step; evidence remains immutable.
@@ -162,6 +166,7 @@ export async function executeNativePrimitive({ node, workflow, definition, state
 export function appendResults(native, results) {
   const session = native.sessions[native.origin];
   if (!session) throw new Error('Tool results have no originating model attempt.');
+  const previousChange=native.codeChanges?.find(c=>c.status==='active');
   for (const observation of results) {
     const result = describeToolFailure(observation);
     const request = native.pending.find(call => call.id === result.requestId);
@@ -195,6 +200,17 @@ export function appendResults(native, results) {
     session.transcript.push(toolMessage(request, result));
   }
   native.pending = []; native.approved = false;
+  // A file slice ends only after an actual approved edit advances its recorded
+  // change. Keep every durable receipt and the absolute call budget; replace the
+  // model's old slice transcript so stale source/plans cannot dominate the next file.
+  const completed=previousChange&&native.codeChanges?.find(c=>c.id===previousChange.id&&c.status==='completed'&&c.evidenceReference);
+  if(completed){
+    const last=results.at(-1);
+    session.transcript=[{role:'user',content:JSON.stringify({completedFile:completed.path,writeRequestId:completed.evidenceReference,
+      nextFile:native.codeChanges.find(c=>c.status==='active')?.path??null,
+      ...(last?.error?{lastProgramError:last.error}:{}),
+      instruction:'The previous file slice is finished and must not be replayed. Implement the next active file from the current runtime checkpoint; read prior source only if required for its API.'})}];
+  }
 }
 
 export function nativeHumanResult(nativeState, result, node) {

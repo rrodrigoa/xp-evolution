@@ -1,0 +1,82 @@
+{
+  "caseId": "MIGRATION-01",
+  "passed": true,
+  "pinnedBaseline": "c34759cc4357632c75810ccca021b717264ee10d",
+  "originalCounts": {
+    "messages": 2061,
+    "versions": 10,
+    "pending": 0
+  },
+  "fixture": {
+    "pendingApproval": true,
+    "realLangGraphCheckpoint": true,
+    "modelExecuted": false,
+    "mutationExecuted": false
+  },
+  "migrationCounts": {
+    "ai_workflow_versions": {
+      "preserved": 10,
+      "after": 10
+    },
+    "workspace_ai_workflow_revisions": {
+      "preserved": 1,
+      "after": 1
+    },
+    "ai_messages": {
+      "preserved": 2062,
+      "after": 2062
+    },
+    "ai_clarifications": {
+      "preserved": 68,
+      "after": 68
+    },
+    "ai_primitive_calls": {
+      "preserved": 1061,
+      "after": 1061
+    },
+    "workspace_audit_events": {
+      "preserved": 4766,
+      "after": 4766
+    }
+  },
+  "rollbackCounts": {
+    "ai_workflow_versions": {
+      "preserved": 10,
+      "after": 10
+    },
+    "workspace_ai_workflow_revisions": {
+      "preserved": 1,
+      "after": 1
+    },
+    "ai_messages": {
+      "preserved": 2062,
+      "after": 2062
+    },
+    "ai_clarifications": {
+      "preserved": 68,
+      "after": 68
+    },
+    "ai_primitive_calls": {
+      "preserved": 1061,
+      "after": 1061
+    },
+    "workspace_audit_events": {
+      "preserved": 4766,
+      "after": 4766
+    }
+  },
+  "baselineBuild": {
+    "passed": true,
+    "logHash": "5184a7e6a31fa222713bbc3ca6230338692b7828107f4cb80f7466723bb08b63"
+  },
+  "targetBuild": {
+    "passed": true,
+    "logHash": "34b8df8e0777bbc21f3eb7ae4935fac1ce72249e236050c4cc09bea007fe7c52"
+  },
+  "runnerHash": "e55279f9ddba17f320aa7a940209416a76c3a92d02cf4166416aad5ee66cbf8f",
+  "nativeSQLite": "Database",
+  "node": "v24.14.1",
+  "privateBackupLocation": "D:\\Source\\Git\\xp-evolution\\.integration\\migration-K6Mv0v",
+  "redactedScreenshots": true,
+  "at": "2026-11-27T19:53:26.545Z"
+}

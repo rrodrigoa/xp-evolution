@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef,useState } from 'react';
 import { Bot, Folder, FolderOpen, GitBranch, History, Library, Package, Plug, Plus, Settings2, SquarePen, Terminal, Trash2, X, Database, Search, GitPullRequest, GraduationCap } from 'lucide-react';
 import { assistantApi } from './assistantApi.ts';
 import { useAssistantStore } from '../../stores/assistantStore.ts';
 
 async function api(url, method = 'GET', value) {
-  const response = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: value === undefined ? undefined : JSON.stringify(value) });
-  const data = await response.json();
+  const response = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: method==='GET'?undefined:JSON.stringify(value??{}) });
+  const data = response.headers.get('content-type')?.includes('application/json')?await response.json():{};
   if (!response.ok) throw new Error(data.error ?? `Request failed (${response.status}).`);
   return data;
 }
@@ -18,7 +18,10 @@ const DEFAULT = { id: 'default', name: 'General workspace', folders: [], activeF
 
 export function ProjectRail({ workspaceId, view, onWorkspaceChange, onViewChange }) {
   const [projects, setProjects] = useState([]);
-  const [threads, setThreads] = useState([]);
+  const [threads, setThreads] = useState({workspaceId:null,items:[]});
+  const [grantStatus,setGrantStatus]=useState(null);
+  const workspaceRef=useRef(workspaceId),threadsEpoch=useRef(0);workspaceRef.current=workspaceId;
+  const visibleThreads=threads.workspaceId===workspaceId?threads.items:[];
   const [dialog, setDialog] = useState('');
   const [projectName, setProjectName] = useState('');
   const [status, setStatus] = useState('');
@@ -28,14 +31,16 @@ export function ProjectRail({ workspaceId, view, onWorkspaceChange, onViewChange
   const busy = useAssistantStore(state => state.loading);
 
   const refreshProjects = useCallback(async () => {
-    const result = await api('/api/projects');
+    const [result,access]=await Promise.all([api('/api/projects'),api('/api/coding-workspace')]);
     setProjects(result.projects ?? []);
+    setGrantStatus(access);
   }, []);
   const refreshThreads = useCallback(async () => {
+    const epoch=++threadsEpoch.current;
     const result = await assistantApi.listConversations(workspaceId);
-    setThreads(result.conversations ?? []);
+    if(workspaceRef.current===workspaceId&&epoch===threadsEpoch.current)setThreads({workspaceId,items:result.conversations??[]});
   }, [workspaceId]);
-  useEffect(() => { void refreshProjects().catch(error => setStatus(error.message)); }, [refreshProjects]);
+  useEffect(() => {const update=()=>void refreshProjects().catch(error=>setStatus(error.message));update();const timer=setInterval(update,5000);window.addEventListener('xp-evolution:projects-changed',update);return()=>{clearInterval(timer);window.removeEventListener('xp-evolution:projects-changed',update);};}, [refreshProjects]);
   useEffect(() => { void refreshThreads().catch(error => setStatus(error.message)); }, [refreshThreads, conversation?.id]);
 
   async function action(work) {
@@ -74,7 +79,7 @@ export function ProjectRail({ workspaceId, view, onWorkspaceChange, onViewChange
         {[DEFAULT, ...projects].map(item => <button key={item.id} type="button" className={'lv-project-item' + (workspaceId === item.id ? ' is-selected' : '')}
           aria-current={workspaceId === item.id ? 'page' : undefined} onClick={() => { onWorkspaceChange(item.id); onViewChange('Agent'); }}>
           {workspaceId === item.id ? <FolderOpen size={15}/> : <Folder size={15}/>}<span title={item.name}>{item.name}</span>
-          {item.activeFolderId && <span className="lv-project-live" title="A folder grant was requested">•</span>}
+          {(grantStatus?.roots??[]).some(root=>root.granted&&root.workspaceId===item.id)&&<span className="lv-project-live" aria-hidden="true" title="Folder access is currently granted">•</span>}
         </button>)}
       </div>
       <div className="lv-rail-section-header"><span>FOLDERS IN PROJECT</span></div>
@@ -85,12 +90,12 @@ export function ProjectRail({ workspaceId, view, onWorkspaceChange, onViewChange
       <div className="lv-rail-section-header"><span>RECENT THREADS</span><button type="button" onClick={() => void refreshThreads()} title="Refresh conversations"><History size={14}/></button></div>
       <button type="button" className="lv-memory-badge" onClick={() => onViewChange('Memory')}><Search size={13}/> Find previous work in this project</button>
       <div className="lv-thread-list" role="group" aria-label="Conversations">
-        {threads.map(item => <button type="button" key={item.id} className={'lv-thread-item' + (conversation?.id === item.id ? ' is-selected' : '')}
+        {visibleThreads.map(item => <button type="button" key={item.id} className={'lv-thread-item' + (conversation?.id === item.id ? ' is-selected' : '')}
           disabled={busy} onClick={() => void action(async () => { await openConversation(item.id); onViewChange('Agent'); })}>
           <span>{item.title || item.messages?.find(message => message.role === 'user')?.content?.slice(0, 42) || 'New conversation'}</span>
           <small>{fmt(item.updatedAt ?? item.createdAt)}</small>
         </button>)}
-        {!threads.length && <div className="lv-sidebar-empty">Start a conversation for this workspace.</div>}
+        {!visibleThreads.length && <div className="lv-sidebar-empty">Start a conversation for this workspace.</div>}
       </div>
     </div>
     <nav className="lv-rail-navigation" aria-label="Workspace tools">
@@ -120,35 +125,48 @@ export function ProjectRail({ workspaceId, view, onWorkspaceChange, onViewChange
 export function ProjectFolders({ workspaceId }) {
   const [project, setProject] = useState(null), [folder, setFolder] = useState('');
   const [write, setWrite] = useState(false), [terminal, setTerminal] = useState(false);
+  const [duration,setDuration]=useState('session');
   const [grant, setGrant] = useState(null), [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const [folderDialog,setFolderDialog] = useState(null);
+  const [folderName,setFolderName]=useState('');
+  const closeFolderDialog=()=>{setFolderDialog(null);setFolder('');setWrite(false);setTerminal(false);};
   const refresh = useCallback(async () => {
     if (workspaceId === 'default') { setProject(DEFAULT); }
     else setProject(await api('/api/projects/' + encodeURIComponent(workspaceId)));
     setGrant(await api('/api/coding-workspace').catch(() => null));
   }, [workspaceId]);
-  useEffect(() => { void refresh().catch(error => setStatus(error.message)); }, [refresh]);
-  async function run(fn) { setBusy(true); setStatus(''); try { await fn(); await refresh(); } catch (error) { setStatus(error.message); } finally { setBusy(false); } }
+  useEffect(() => {const update=()=>void refresh().catch(error=>setStatus(error.message));update();const timer=setInterval(update,5000);return()=>clearInterval(timer);}, [refresh]);
+  async function run(fn) { setBusy(true); setStatus(''); try { await fn(); await refresh();window.dispatchEvent(new Event('xp-evolution:projects-changed')); } catch (error) { setStatus(error.message); } finally { setBusy(false); } }
+  const folderLease=item=>grant?.workspaceId===workspaceId?(grant.roots?.find(r=>r.folderId===item.id)??(grant.root===item.path?grant:null)):null;
+  const folderStatus=item=>{
+    const lease=folderLease(item);if(lease)return lease.duration==='session'?'Granted until revoked or service restart':'Grant expires '+new Date(lease.expiresAt).toLocaleString();
+    const last=grant?.recentRevocations?.find(event=>event.workspaceId===workspaceId&&event.folderId===item.id);
+    return last?.reason==='expired'?'The one-hour grant expired. Grant access again with your chosen duration.':last?.reason==='project-switch'?'Access revoked when leaving this project.':'Access not granted';
+  };
   return <section className="lv-project-settings">
-    <div className="lv-page-title"><span className="lv-eyebrow">WORKSPACE</span><h2>Project folders</h2><p>Folders define your project. Access to the local filesystem is separately granted, temporary, and limited to one active root.</p></div>
+    <div className="lv-page-title"><span className="lv-eyebrow">WORKSPACE</span><h2>Project folders</h2><p>Grant access separately for each folder. Multiple granted roots require an explicit folder ID for tool actions.</p></div>
     {workspaceId === 'default' ? <div className="lv-info-card">Create a project from the left sidebar to attach folders. Legacy coding-workspace controls remain available under <strong>Coding Workspace</strong>.</div> : <>
       <div className="lv-card"><h3>{project?.name ?? 'Project'}</h3><div className="lv-folder-list">
-        {project?.folders?.map(item => <div key={item.id} className="lv-folder-row"><Folder size={18}/><div><strong>{item.name}</strong><small title={item.path}>{item.path}</small></div>
-          <button type="button" disabled={busy} title="Activate this folder grant" onClick={() => void run(async () => {
-            await api(`/api/projects/${workspaceId}/folders/${item.id}/activate`, 'POST', { write, terminal });
-            setStatus('Folder access granted. Individual edits and terminal actions still require approval.');
-          })}>{project.activeFolderId === item.id && grant?.granted && grant.workspaceId === workspaceId && grant.root === item.path ? 'Active' : 'Grant'}</button>
+        {project?.folders?.map(item => <div key={item.id} className="lv-folder-row"><Folder size={18}/><div><strong>{item.name}</strong><small title={item.path}>{item.path}</small><small>{folderStatus(item)}</small></div>
+          <button type="button" disabled={busy} title="Configure this folder's access" onClick={()=>{
+            const active=folderLease(item);
+            setDuration(active?.duration??'session');setWrite(active?.write===true);setTerminal(active?.terminal===true);setFolderName(item.name);setFolderDialog(item);
+          }}>{folderLease(item)?.granted ? 'Edit granted access' : 'Grant access'}</button>
+          {folderLease(item)?.granted&&<button type="button" disabled={busy} onClick={()=>void run(()=>api(`/api/projects/${workspaceId}/folders/${item.id}/revoke`,'POST',{}))}>Revoke access</button>}
           <button type="button" disabled={busy} className="lv-danger-ghost" title="Remove folder reference (does not delete files)" onClick={() => { if (window.confirm(`Remove ${item.name} from this project? Files on disk are not deleted.`)) void run(() => api(`/api/projects/${workspaceId}/folders/${item.id}`, 'DELETE')); }}><Trash2 size={16}/></button>
         </div>)}
         {!project?.folders?.length && <p className="lv-muted">No folders yet. Add a project root to begin.</p>}
       </div>
-      <form onSubmit={event => { event.preventDefault(); void run(async () => { await api(`/api/projects/${workspaceId}/folders`, 'POST', { path: folder }); setFolder(''); }); }}>
-        <label>Absolute local folder path<input required value={folder} onChange={event => setFolder(event.target.value)} placeholder="C:\\Source\\Git\\my-project"/></label>
-        <button type="submit" disabled={busy || !folder.trim()}><Plus size={16}/> Add folder</button>
-      </form>
-      <div className="lv-permission-grid"><label><input type="checkbox" checked={write} onChange={event => setWrite(event.target.checked)}/> Request editing capability</label>
-        <label><input type="checkbox" checked={terminal} onChange={event => setTerminal(event.target.checked)} disabled={!grant?.terminalAvailable}/> Request terminal capability</label></div>
-      <p className="lv-muted">Adding a folder only registers it. Clicking Grant makes it the one active Coding Workspace root; it does not authorize edits automatically. Terminal access runs with your Windows account and is not sandboxed.</p>
+      <button type="button" disabled={busy} onClick={()=>{setFolder('');setFolderDialog('add');}}><Plus size={16}/> Add folder</button>
+      {folderDialog && <div className="lv-dialog-overlay"><div className="lv-dialog lv-folder-dialog" role="dialog" aria-modal="true" aria-label={folderDialog==='add'?'Add folder':'Edit folder access'}>
+        <header><h2>{folderDialog==='add'?'Add folder':'Edit folder access'}</h2><button type="button" aria-label="Close" onClick={closeFolderDialog}><X size={16}/></button></header>
+        {folderDialog==='add'?<form onSubmit={event=>{event.preventDefault();void run(async()=>{await api(`/api/projects/${workspaceId}/folders`,'POST',{path:folder});closeFolderDialog();});}}>
+          <label>Absolute local folder path<input autoFocus required value={folder} onChange={e=>setFolder(e.target.value)}/></label><p>Registration alone grants no access.</p><footer><button type="button" onClick={closeFolderDialog}>Cancel</button><button type="submit" disabled={busy||!folder.trim()}>Add folder</button></footer>
+        </form>:<><p>{folderDialog.path}</p><label>Folder display name<input value={folderName} onChange={e=>setFolderName(e.target.value)}/></label><button type="button" disabled={busy||!folderName.trim()||folderName===folderDialog.name} onClick={()=>void run(async()=>{await api(`/api/projects/${workspaceId}/folders/${folderDialog.id}`,'PUT',{name:folderName});closeFolderDialog();})}>Save name only</button><div className="lv-permission-grid"><label><input type="checkbox" checked={write} onChange={e=>setWrite(e.target.checked)}/> Allow editing (separate approval required)</label><label><input type="checkbox" checked={terminal} onChange={e=>setTerminal(e.target.checked)} disabled={!grant?.terminalAvailable}/> Allow terminal (not a sandbox)</label></div><label>Grant duration<select aria-label="Grant duration" value={duration} onChange={event=>setDuration(event.target.value)}><option value="session">Until revoked or service restart</option><option value="1h">One hour</option></select></label><p>Access applies only to this folder and does not replace other granted roots. Tool actions must identify the folder when multiple roots are granted.</p><footer><button type="button" onClick={closeFolderDialog}>Cancel</button><button type="button" disabled={busy} onClick={()=>void run(async()=>{await api(`/api/projects/${workspaceId}/folders/${folderDialog.id}/grant`,'POST',{write,terminal,duration});closeFolderDialog();setStatus('Folder access granted.');})}>Grant access</button></footer></>}
+        {status && <p role="alert">{status}</p>}
+      </div></div>}
+      <p className="lv-muted">Adding a folder only registers it. Grant duration is explicit and access ends on service restart. Edits still require exact approval. Terminal access runs with your Windows account and is not sandboxed.</p>
       <button type="button" disabled={!grant?.granted || busy} onClick={() => void run(async () => { await api('/api/projects/active/revoke', 'POST', {}); setStatus('Coding workspace access revoked.'); })}>Revoke all access</button>
       </div>
     </>}

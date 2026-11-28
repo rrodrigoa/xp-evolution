@@ -1,0 +1,54 @@
+{
+  "caseId": "M2-05",
+  "passed": true,
+  "baseline": "c34759cc4357632c75810ccca021b717264ee10d",
+  "plan": {
+    "version": 1,
+    "checks": [
+      {
+        "id": "ui-project-dispatch",
+        "required": true,
+        "layer": "integration",
+        "oracleHash": "5648e761cef6063f373f040340d59ecfcd38aa16c3d7378938b45abd29fa0dd5"
+      }
+    ]
+  },
+  "planHash": "eaf6ecf8b95c7446da4267340f88487a9431901a29443da4457a82761ec4908a",
+  "baselineProof": {
+    "checkId": "ui-project-dispatch",
+    "subjectHash": "ea1f8b1905fb2564eae0ab9e627f473360f7123b0535684cd43d5ac13f9b6dd0",
+    "planHash": "eaf6ecf8b95c7446da4267340f88487a9431901a29443da4457a82761ec4908a",
+    "status": "failed",
+    "artifactHash": "e9ebb331f4dc9263accb5fe7b8079ccad5acc4a98e8cf335adbb9c431d1d0c56",
+    "assertions": 1
+  },
+  "candidateProof": {
+    "checkId": "ui-project-dispatch",
+    "subjectHash": "770890c1614ff1938f837473d331bc5f47f2f336385efb634026fd9506f598c4",
+    "planHash": "eaf6ecf8b95c7446da4267340f88487a9431901a29443da4457a82761ec4908a",
+    "status": "passed",
+    "artifactHash": "655dbf9cf43afe626e432cf588615ef64b0bccab0bf993da92d60d1b0cef625d",
+    "assertions": 11
+  },
+  "negative": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "actual": "dispatched",
+    "expected": "queued",
+    "message": "Unrelated visible tab must not switch projects and revoke the new grant\n+ actual - expected\n\n+ 'dispatched'\n- 'queued'\n"
+  },
+  "positive": {
+    "caseId": "ui-project-dispatch",
+    "passed": true,
+    "assertions": 11
+  },
+  "closure": {
+    "closed": true,
+    "reason": "same protected check reproduced failure and verified correction",
+    "checkId": "ui-project-dispatch",
+    "baselineEvidence": "e9ebb331f4dc9263accb5fe7b8079ccad5acc4a98e8cf335adbb9c431d1d0c56",
+    "candidateEvidence": "655dbf9cf43afe626e432cf588615ef64b0bccab0bf993da92d60d1b0cef625d"
+  },
+  "historicalRun": "acceptance-02c4db99-cda9-4fc1-95a0-5155f8c7d46d",
+  "scope": "Actual HTTP/SSE and native SQLite dispatch regression; no model simulation is counted as fresh Tetris acceptance."
+}

@@ -6,6 +6,18 @@ const task=(id,status='pending',extras={})=>({id,title:id,status,...extras});
 const rpt=(tasks,extras={})=>({summary:'Progress',tasks,...extras});
 const bad=(report,previous,regex,observations=obs)=>assert.throws(()=>reconcileTaskPlan(report,previous,observations),regex);
 
+test('revision-bound status updates preserve completed records and cannot forge evidence or alter structure',()=>{
+ const original={...reconcileTaskPlan(rpt([task('inspect','completed',{evidenceReferences:['read-1']}),task('build','active'),task('test','pending',{kind:'verification'})]),null,obs),revision:7};
+ const update={summary:'Run the behavior suite',expectedRevision:7,updates:[{id:'build',status:'completed',evidenceReferences:['read-1']},{id:'test',status:'active'}]};
+ const result=reconcileTaskPlan(update,original,obs);assert.deepEqual(result.tasks[0],original.tasks[0]);assert.equal(result.currentTaskId,'test');assert.equal(original.tasks[1].status,'active');
+ bad({...update,expectedRevision:6},original,/exact current persisted revision/);
+ bad({...update,updates:[{id:'new',status:'active'}]},original,/cannot create or rename/);
+ bad({...update,updates:[{id:'inspect',status:'pending'}]},original,/immutable/);
+ bad({...update,updates:[{id:'test',status:'completed',evidenceReferences:['read-1']},{id:'build',status:'pending'}]},original,/behavior-test evidence/);
+ bad({...update,updates:[{id:'build',status:'active',title:'Changed'}]},original,/status\/evidence fields/);
+ bad({...update,tasks:original.tasks},original,/no tasks field/);
+});
+
 test('initial hierarchy, one active path and stable task count',()=>{
  const value=reconcileTaskPlan(rpt([task('build','active',{subtasks:[task('inspect','completed',{evidenceReferences:['read-1']}),task('edit','active')]}),task('test')]),null,obs);
  assert.deepEqual([value.currentTaskId,value.currentSubtaskId],['build','edit']);

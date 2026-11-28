@@ -1,0 +1,42 @@
+// Reviewed operator fixture: actual native dispatcher, no inference or fake receipts.
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+assert.equal(process.env.LANGVISION_BROWSER_FIXTURE,'1');
+const checkout=fileURLToPath(new URL('../../',import.meta.url)),database=path.resolve(process.env.LANGVISION_DB);
+assert.ok(database.toLowerCase().startsWith(path.join(checkout,'.integration').toLowerCase()+path.sep));
+process.env.CHRONOSQL_WORKSPACE_DB=database;
+const workspaceId=process.argv[2];assert.match(workspaceId,/^project-[a-f0-9-]{36}$/);
+const {createMultiRootWorkspace}=await import('../server/multiRootWorkspace.js');
+const {protectProjectToolCapabilities}=await import('../server/projectGrantGuard.js');
+const {ASSISTANT_CAPABILITIES}=await import('../server/assistantCapabilities.js');
+const {createPrimitiveAdapters,savePrimitiveRun}=await import('../server/primitiveAgentAdapters.js');
+const {ConsiliumToolHost}=await import('../server/assistantAgent.js');
+const store=await import('../server/assistantStore.js');
+const {starterPrimitiveAgent}=await import('../shared/primitiveAgentStarter.js');
+const directory=await fs.mkdtemp(path.join(path.dirname(database),'code-mode-'));
+await fs.writeFile(path.join(directory,'fixture.txt'),'Read-only Code Mode behavior fixture.');
+const coding=createMultiRootWorkspace();coding.grant(directory,false,false,workspaceId,'fixture');
+protectProjectToolCapabilities(coding.tools,(args,context)=>coding.authorization(args,context));ASSISTANT_CAPABILITIES.push(...coding.tools);
+const definition=starterPrimitiveAgent('Native Code Mode UI fixture',{tools:coding.tools}),node=definition.nodes.find(n=>n.id==='tools');
+const conversation=store.createConversation({workspaceId,title:'Code Mode 11-operation fixture',surface:'ai'});
+const message=store.addMessage(conversation.id,'user','Inspect twelve declared reads; the eleventh missing file must stop execution.','ai');
+const turn=store.createAssistantTurn({conversationId:conversation.id,userMessageId:message.id,originalRequest:message.content,tasks:[]});
+const source='// Keep original source, including C:\\new\\test and semicolon ; in this comment.\nconst literal="a;{b}";const template=`literal ${"value"} unchanged`;const results=[];for(const index of [0,1,2,3,4,5,6,7,8,9,10,11]){const action=tools.action(index);const result=await tools.call(action.name,action.input);results.push({success:result.success,requestId:result.requestId});if(!result.success)return results;}return results;';
+const args={code:source,authorizedCalls:Array.from({length:12},(_,index)=>({name:'workspace.read',arguments:{folderId:'fixture',path:index===10?'missing.txt':'fixture.txt'}}))};
+const request={id:'code-mode-ui-parent',name:'code.execute',arguments:args},state={identity:{workspaceId,conversationId:conversation.id,userMessageId:message.id,turnId:turn.id,surface:'ai'},native:{origin:'reason',observations:[]},entry:{workspace:{mode:'code'}},variables:{},steps:1};
+try{
+ const adapters=createPrimitiveAdapters({definition,toolHost:new ConsiliumToolHost({})}),context={node,workflow:definition,state,config:{signal:new AbortController().signal}};
+ savePrimitiveRun(message.id,conversation.id,definition);const prepared=await adapters.prepareTools([request],context);assert.equal(prepared.requiresApproval,false);
+ const result=(await adapters.executeTools(prepared.requests,context)).results[0];
+ assert.equal(result.success,true);assert.equal(result.result.observations.length,11);assert.equal(result.result.observations[10].success,false);
+ assert.equal(result.result.manifestActionsExecuted,11);assert.equal(result.result.manifestActionsUnused,1);
+ const db=store.assistantDebugDatabase(),row=db.prepare('SELECT request_json FROM ai_primitive_calls WHERE execution_id=? AND request_id=?').get(message.id,request.id);
+ assert.deepEqual(JSON.parse(row.request_json).arguments,args);
+ assert.equal(db.prepare("SELECT count(*) n FROM ai_tool_calls WHERE conversation_id=? AND status='completed'").get(conversation.id).n,10);
+ assert.equal(db.prepare("SELECT count(*) n FROM ai_tool_calls WHERE conversation_id=? AND status='failed'").get(conversation.id).n,1);
+ store.setAssistantTurnStatus(turn.id,'failed');store.setConversationState(conversation.id,'failed');
+ console.log(JSON.stringify({workspaceId,conversationId:conversation.id,executionId:message.id,requestId:request.id,source,sourceHash:createHash('sha256').update(source).digest('hex'),declared:12,executed:11,unused:1,successes:10,failures:1,modelExecuted:false}));
+}finally{coding.revoke();store.closeAssistantStore();}

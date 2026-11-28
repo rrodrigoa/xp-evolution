@@ -3,6 +3,7 @@ import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { homedir } from 'node:os';
+import {workspaceRunEvidence} from './workspaceRunEvidence.js';
 
 const fileLimit = 256 * 1024;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -27,13 +28,21 @@ export async function checkPowerShellSource(source, signal) {
   });
 }
 
-export function createCodingWorkspace({ image = process.env.LANGVISION_CODING_IMAGE ?? 'python:3.12-slim', runner = runContainer } = {}) {
+export function createCodingWorkspace({ image = process.env.LANGVISION_CODING_IMAGE ?? 'python:3.12-slim', runner = runContainer, clock=Date.now, ttlMs=3600000 } = {}) {
+  if(typeof clock!=='function'||!Number.isSafeInteger(ttlMs)||ttlMs<1||ttlMs>3600000)throw new Error('Invalid host lease clock or lifetime');
   let grant, expiry;
+  function revokeGrant(){clearTimeout(expiry);grant?.controller.abort();grant=undefined;}
   function state() {
-    if (!grant || Date.now() >= grant.expiresAt) throw denied();
-    const stat = fs.lstatSync(grant.root);
-    if (stat.isSymbolicLink() || !stat.isDirectory() || stat.ino !== grant.ino || stat.dev !== grant.dev ||
-        fs.realpathSync.native(grant.root) !== grant.root) throw new Error('The granted folder was replaced. Grant it again.');
+    if(grant&&grant.expiresAt!==null&&clock()>=grant.expiresAt)revokeGrant();
+    if (!grant) throw denied();
+    try {
+      const stat = fs.lstatSync(grant.root);
+      if (stat.isSymbolicLink() || !stat.isDirectory() || stat.ino !== grant.ino || stat.dev !== grant.dev ||
+          fs.realpathSync.native(grant.root) !== grant.root) throw new Error();
+    } catch {
+      revokeGrant();
+      throw Object.assign(new Error('The granted folder was replaced or removed. Grant it again.'), {code:'FOLDER_ROOT_CHANGED'});
+    }
     return grant;
   }
   function resolve(relative, { missing = false } = {}) {
@@ -49,6 +58,10 @@ export function createCodingWorkspace({ image = process.env.LANGVISION_CODING_IM
       if (!stat && missing && index === parts.length - 1) return { absolute: result, stat };
       if (!stat || stat.isSymbolicLink() || (!stat.isFile() && !stat.isDirectory()) ||
           (stat.isFile() && stat.nlink > 1)) throw new Error('Missing or unsafe workspace path.');
+      // Reject NTFS short-name aliases as well as reparse-point resolution. Case
+      // alone is not an alias on the supported Windows filesystem.
+      const actual=fs.realpathSync.native(result);
+      if (process.platform==='win32' ? actual.toLowerCase()!==result.toLowerCase() : actual!==result) throw new Error('Missing or unsafe workspace path alias.');
     }
     return { absolute: result, stat: fs.lstatSync(result) };
   }
@@ -169,7 +182,7 @@ export function createCodingWorkspace({ image = process.env.LANGVISION_CODING_IM
         if (!call?.approvedAt || call.expectedRevision !== JSON.stringify({ grant: current.id, snapshot: digest(JSON.stringify(files)) })) throw new Error('A current approval of this command and workspace snapshot is required.');
         const signal = context.signal ? AbortSignal.any([context.signal, current.controller.signal]) : current.controller.signal;
         return Promise.resolve(runner({ ...args, files, image, signal })).then(result => ({
-          ...result, verified: result.exitCode === 0 && !result.error,
+          ...result, ...workspaceRunEvidence(result),
         }));
       } },
   ];
@@ -179,29 +192,35 @@ export function createCodingWorkspace({ image = process.env.LANGVISION_CODING_IM
   }
   return {
     tools,
-    grant(root, write, terminal = false, workspaceId = 'default') {
+    // Host-only verifier input; never registered as a model tool. Uses exactly
+    // the same lease, path checks and bounded UTF-8 snapshot as workspace.run.
+    verificationSnapshot() { const current=state();return {leaseId:current.id,files:snapshot()}; },
+    verificationSignal() { return state().controller.signal; },
+    grant(root, write, terminal = false, workspaceId = 'default', {duration='1h'} = {}) {
+      if(!['1h','session'].includes(duration))throw new Error('Choose a one-hour or service-session folder grant.');
       if (typeof root !== 'string' || !path.isAbsolute(root) || (process.platform === 'win32' && !/^[a-z]:[\\/]/i.test(root))) throw new Error('Enter an existing local absolute folder path.');
       const canonical = fs.realpathSync.native(root);
       const stat = fs.lstatSync(canonical);
       if (!stat.isDirectory() || canonical === path.parse(canonical).root ||
           canonical.toLowerCase() === fs.realpathSync.native(homedir()).toLowerCase() ||
           canonical.split(path.sep).some(part => excluded.test(part))) throw new Error('Choose a dedicated project folder, not a home, drive root, or sensitive directory.');
-      this.revoke();
       if (typeof workspaceId !== 'string' || !/^(default|project-[0-9a-f-]{36})$/.test(workspaceId)) throw new Error('Invalid project ID for coding grant.');
-      grant = { workspaceId, root: canonical, write: write === true, terminal: terminal === true && process.platform === 'win32', expiresAt: Date.now() + 60 * 60 * 1000, id: randomUUID(), dev: stat.dev, ino: stat.ino, controller: new AbortController() };
-      expiry = setTimeout(() => this.revoke(), 60 * 60 * 1000);
-      expiry.unref();
+      this.revoke();
+      grant = { workspaceId, root: canonical, write: write === true, terminal: terminal === true && process.platform === 'win32', duration,expiresAt: duration==='session'?null:clock() + ttlMs, id: randomUUID(), dev: stat.dev, ino: stat.ino, controller: new AbortController() };
+      if(duration!=='session'){expiry = setTimeout(revokeGrant, ttlMs);expiry.unref();}
       return this.status();
     },
-    revoke() { clearTimeout(expiry); grant?.controller.abort(); grant = undefined; },
+    revoke:revokeGrant,
     terminalGrant() {
       const current = state();
       if (!current.terminal) throw denied();
       return { root: current.root, workspaceId: current.workspaceId, id: current.id, signal: current.controller.signal };
     },
     status() {
-      if (!grant || Date.now() >= grant.expiresAt) return { granted: false };
-      return { granted: true, workspaceId: grant.workspaceId, root: grant.root, write: grant.write, terminal: grant.terminal, expiresAt: grant.expiresAt };
+      if(grant&&grant.expiresAt!==null&&clock()>=grant.expiresAt)revokeGrant();
+      if (!grant) return { granted: false };
+      try { state(); } catch(error) { return {granted:false,reason:error.code==='FOLDER_ROOT_CHANGED'?'invalid-root':'expired'}; }
+      return { granted: true, workspaceId: grant.workspaceId, root: grant.root, write: grant.write, terminal: grant.terminal,duration:grant.duration, expiresAt: grant.expiresAt };
     }
   };
 }

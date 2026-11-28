@@ -192,8 +192,8 @@ export function createSkillCatalogStore(db){
       pinned={...entry,body:row.body,sha256:row.sha256,commit:row.commit_sha,license:row.license,revision:overlay.pinnedRevision};
     }
     const content=materializeSkill(pinned,overlay,{maxChars:Math.max(1000,Math.min(24000,maxChars))});
-    if(log && identity.userMessageId && usedTokens(workspaceId,identity.userMessageId)+content.tokens>12000)
-      throw new Error('This execution exhausted its 12k-token skill knowledge retrieval budget. Compact the context or use a new turn.');
+    if(log && identity.userMessageId && usedTokens(workspaceId,identity.userMessageId)+content.tokens>Math.min(12000,identity.harnessBudget?.skillTokens??12000))
+      throw new Error('This execution exhausted its allocation-bounded skill knowledge retrieval budget (at most 12k tokens).');
     if(log)event(workspaceId,{event:'read',skillId:id,conversationId:identity.conversationId,executionId:identity.userMessageId,requestId:identity.requestId,
       detail:{sha256:content.sha256,commit:pinned.commit,revision:content.revision,overlayRevision:content.overlayRevision,tokens:content.tokens,truncated:content.truncated,source:entry.sourceId,path:entry.path}});
     return {id,name:entry.name,description:entry.description,sourceId:entry.sourceId,path:entry.path,commit:pinned.commit,license:pinned.license,...content};
@@ -220,7 +220,7 @@ export function createSkillCatalogStore(db){
     const item=db.prepare('SELECT * FROM lv_skill_resources WHERE skill_id=? AND relative_path=? AND commit_sha=?').get(id,relativePath,version.commit_sha);
     if(!item)throw new Error('Reference not cached. Operator must import this text reference explicitly first.');
     const body=item.content.slice(0,10000),tokens=estimateTokens(body);
-    if(identity.userMessageId && usedTokens(workspaceId,identity.userMessageId)+tokens>12000)throw new Error('Skill reference exceeds the per-execution knowledge budget.');
+    if(identity.userMessageId && usedTokens(workspaceId,identity.userMessageId)+tokens>Math.min(12000,identity.harnessBudget?.skillTokens??12000))throw new Error('Skill reference exceeds the allocation-bounded per-execution knowledge budget.');
     event(workspaceId,{event:'reference',skillId:id,conversationId:identity.conversationId,executionId:identity.userMessageId,
       requestId:identity.requestId,detail:{path:relativePath,sha256:item.sha256,commit:version.commit_sha,revision:version.revision,overlayRevision:overlay.revision,bytes:Buffer.byteLength(item.content),tokens}});
     return {skillId:id,reference:relativePath,body,truncated:item.content.length>10000,hash:item.sha256,tokens,trust:'untrusted-external-reference'};

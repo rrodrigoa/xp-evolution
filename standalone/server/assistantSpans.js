@@ -28,6 +28,26 @@ export function endExecutionSpan(id, status = 'completed', metadata = {}) {
 export function cancelExecutionSpans(executionId) {
   db().prepare("UPDATE ai_execution_spans SET status='canceled',ended_at=COALESCE(ended_at,?) WHERE execution_id=? AND status IN ('started','awaiting-user')").run(new Date().toISOString(),executionId);
 }
+// Aggregate persisted request IDs, independent of the UI's resident history page.
+// Missing provider counters stay unknown; cached input is a subset, never added twice.
+export function conversationModelUsage(workspaceId, conversationId) {
+  const database=db();
+  const scope=`FROM ai_execution_spans s WHERE s.workspace_id=? AND s.kind='model'
+    AND EXISTS(SELECT 1 FROM ai_messages m JOIN ai_conversations c ON c.conversation_id=m.conversation_id
+      WHERE c.workspace_id=s.workspace_id AND c.conversation_id=? AND m.role='user' AND m.message_id=s.execution_id)`;
+  const counters=[['input','prompt_tokens'],['output','completion_tokens'],['cachedInput','prompt_tokens_details.cached_tokens']];
+  const fields=counters.map(([name,path])=>{
+    const value=`json_extract(metadata_json,'$.usage.${path}')`;
+    const valid=`json_type(metadata_json,'$.usage.${path}')='integer' AND ${value}>=0`;
+    return `SUM(CASE WHEN ${valid} THEN ${value} END) ${name},SUM(CASE WHEN ${valid} THEN 1 ELSE 0 END) ${name}Known`;
+  });
+  const row=database.prepare(`SELECT COUNT(*) requests,SUM(status='started') inFlight,SUM(status='failed') failed,SUM(status='canceled') canceled,${fields.join(',')} ${scope}`).get(workspaceId,conversationId);
+  const latest=database.prepare(`SELECT metadata_json ${scope} ORDER BY started_at DESC,rowid DESC LIMIT 1`).get(workspaceId,conversationId);
+  const metadata=latest?JSON.parse(latest.metadata_json):null;
+  return {version:1,requests:row.requests,inFlight:row.inFlight??0,failed:row.failed??0,canceled:row.canceled??0,
+    tokens:Object.fromEntries(counters.map(([name])=>[name,{measured:row[name]??null,knownRequests:row[name+'Known']??0,complete:row.requests>0&&row[name+'Known']===row.requests}])),
+    latestContext:metadata?.contextBudget??null,retries:null};
+}
 function recoverRecordedModelSpans(database,workspaceId,executionId) {
   if(!database.prepare("SELECT 1 FROM sqlite_master WHERE name='ai_debug_paths'").get())return;
   const refs=database.prepare("SELECT * FROM ai_debug_references WHERE workspace_id=? AND execution_id=? AND section IN ('model-request','model-response','model-error') ORDER BY rowid").all(workspaceId,executionId);

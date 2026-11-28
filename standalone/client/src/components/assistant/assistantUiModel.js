@@ -35,7 +35,7 @@ export function assistantConversationItems(conversation) {
   const thoughtsFor=message=>message.payload?.providerThinking ?? thinkingMessages.find(thought=>thought.payload.toolCalls?.some(call=>call.id===message.payload?.requestId))?.payload.providerThinking;
 
   for (const message of messages) {
-    if(message.payload?.messageKind==='model-activity' && message.payload.toolCalls?.some(call=>messages.some(other=>other.payload?.requestId===call.id))) continue;
+    if(message.payload?.messageKind==='model-activity' && (message.payload.toolCalls?.some(call=>messages.some(other=>other.payload?.requestId===call.id)) || (!message.payload.providerThinking && !message.payload.toolCalls?.length))) continue;
     const calls = toolCalls.filter(call => call.messageId === message.id);
     const requestedTools = message.role === "assistant" && Array.isArray(message.payload?.toolCalls);
     if (requestedTools || calls.length > 0) {

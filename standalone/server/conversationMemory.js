@@ -31,7 +31,8 @@ export function memoryBudget(profile, nodeSettings = {}, settings = DEFAULT_SETT
   const window = size(Number(profile?.numCtx), 2048, 1048576, 16384);
   const output = size(Number(nodeSettings?.maxOutputTokens), 1, window, Math.min(4096, Math.floor(window / 4)));
   const reserved = Math.max(512, Math.ceil(window * 0.2)) + output;
-  const memoryCap = Math.max(0, Math.min(settings.contextTokens ?? 2600, 8192, Math.floor(Math.max(0, window - reserved) * 0.28)));
+  const observedCap=Number.isSafeInteger(profile?.harnessBudget?.memoryTokens)?profile.harnessBudget.memoryTokens:65536;
+  const memoryCap = Math.max(0, Math.min(settings.contextTokens ?? 2600, 65536,observedCap, Math.floor(Math.max(0, window - reserved) * 0.28)));
   return { window, reserved, memoryCap };
 }
 
@@ -123,7 +124,7 @@ export function createConversationMemory({ db, now = currentTime } = {}) {
       enabled: typeof input.enabled === 'boolean' ? input.enabled : current.enabled,
       autoRecall: typeof input.autoRecall === 'boolean' ? input.autoRecall : current.autoRecall,
       recentTurns: size(input.recentTurns, 2, 30, current.recentTurns),
-      contextTokens: size(input.contextTokens, 384, 8192, current.contextTokens),
+      contextTokens: size(input.contextTokens, 384, 65536, current.contextTokens),
       includeArchived: typeof input.includeArchived === 'boolean' ? input.includeArchived : current.includeArchived,
     };
     db.prepare(`INSERT INTO lv_memory_settings(workspace_id,enabled,auto_recall,recent_turns,context_tokens,include_archived)

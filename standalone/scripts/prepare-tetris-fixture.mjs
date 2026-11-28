@@ -32,8 +32,8 @@ if(!flags.includes('--apply')){
  assert.deepEqual(await fs.readdir(directory),['tests'],'A fresh baseline must contain no implementation.');
  const registered=await api('projects/'+project+'/folders',{path:directory});
  const folder=registered.folders.find(f=>f.path.toLowerCase()===directory.toLowerCase());assert.ok(folder);
- const {grant}=await api('projects/'+project+'/folders/'+folder.id+'/activate',{write:true,terminal:false});
- assert.equal(grant.root.toLowerCase(),directory.toLowerCase());assert.equal(grant.terminal,false);
+ const {grant}=await api('projects/'+project+'/folders/'+folder.id+'/activate',{write:true,terminal:false,duration:'session'});
+ assert.equal(grant.root.toLowerCase(),directory.toLowerCase());assert.equal(grant.terminal,false);assert.equal(grant.duration,'session');assert.equal(grant.expiresAt,null);
  const manifest={project,fixture,directory,folderId:folder.id,implementationFiles:0,seedFiles:files,createdAt:new Date().toISOString()};
  const evidence=path.join(root,'.integration','tetris-acceptance');await fs.mkdir(evidence,{recursive:true});
  await fs.writeFile(path.join(evidence,fixture+'-input.json'),JSON.stringify(manifest,null,2));

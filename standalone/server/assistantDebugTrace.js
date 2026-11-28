@@ -234,8 +234,11 @@ export async function traceNode({ conversationId, userMessageId, turnId, workflo
   });
 }
 
-export async function traceModelRequest(body, execute, metadata = {}) {
-  const trace = executionNodeContext();
+export async function traceModelRequest(body, execute, metadata = {}, identity = null) {
+  // Host-provided identity covers inference before graph entry (for example intent).
+  // It records statistics without opting into raw prompt/response capture.
+  const trace = executionNodeContext() ?? (identity?.workspaceId && identity.executionId
+    ? {...identity, raw:false, capture:()=>{}} : null);
   if (!trace) return execute();
   const callId = randomUUID(), started = performance.now();
   const spanId=beginExecutionSpan(trace,'model',body.model,{...metadata,callId,model:body.model,context:body.options?.num_ctx,thinkingMode:body.thinkingMode??(body.think?'on':'off')},callId);
@@ -254,5 +257,5 @@ export async function traceModelRequest(body, execute, metadata = {}) {
       thinkingChars:typeof value.message?.thinking==='string'?value.message.thinking.length:0};}catch{}
     endExecutionSpan(spanId,response.ok?'completed':'failed',{durationMs:performance.now()-started,httpStatus:response.status,...statistics});
     return response;
-  } catch (error) { trace.capture('model-error',{callId,message:error.message,durationMs:performance.now()-started}); endExecutionSpan(spanId,error.name==='AbortError'?'canceled':'failed',{durationMs:performance.now()-started}); throw error; }
+  } catch (error) { trace.capture('model-error',{callId,message:error.message,durationMs:performance.now()-started}); endExecutionSpan(spanId,error.name==='AbortError'?'canceled':'failed',{durationMs:performance.now()-started,errorName:error.name,errorCode:typeof error.code==='string'?error.code:null}); throw error; }
 }

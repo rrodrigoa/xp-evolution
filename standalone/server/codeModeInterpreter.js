@@ -39,7 +39,7 @@ export function parseCodeMode(source) {
   try { stripped = stripTypeScriptTypes('async function __lv_code__() {\n' + source + '\n}', { mode: 'strip' }); }
   catch (error) { throw fail('CODE_TYPESCRIPT', `Unsupported TypeScript syntax: ${error.message}`); }
   try { const parsed = parse(stripped, { ecmaVersion: 2022, sourceType: 'script' });
-    return { body: parsed.body[0].body.body }; }
+    return { body: parsed.body[0].body.body,sourceOffset:'async function __lv_code__() {\n'.length }; }
   catch (error) { throw fail('CODE_SYNTAX', `Invalid Code Mode program: ${error.message}`); }
 }
 
@@ -237,6 +237,10 @@ export async function interpretCodeMode(source, { call, search, describe, action
     if (Array.isArray(object) && key==='at') return object.at(...args);
     if (Array.isArray(object) && key==='includes') return object.includes(...args);
     if (Array.isArray(object) && key==='join') return object.join(...args);
+    if(typeof object==='string'&&['indexOf','lastIndexOf'].includes(key)){
+      if(args.length<1||args.length>2||typeof args[0]!=='string'||args.length===2&&!Number.isSafeInteger(args[1]))throw fail('CODE_CALL',`String.${key} takes literal search text and an optional integer position.`);
+      return String.prototype[key].apply(object,args);
+    }
     if (typeof object==='string' && ['slice','includes','startsWith','endsWith','split','trim','toLowerCase','toUpperCase','replace'].includes(key)) {
       if (key==='replace' && (typeof args[0] !== 'string' || typeof args[1] !== 'string')) throw fail('CODE_CALL','String.replace accepts literal strings only.');
       return String.prototype[key].apply(object,args);

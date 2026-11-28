@@ -161,7 +161,7 @@ function App() {
   const [inspection, setInspection] = useState(null);
   const [revision, setRevision] = useState(0);
   const [historyTarget, setHistoryTarget] = useState(null);
-  const [mode, setMode] = useState('code');
+  const mode = 'auto';
   const [projectError, setProjectError] = useState('');
   const openConversation = useAssistantStore(state => state.openConversation);
   const updated = () => setRevision(value => value + 1);
@@ -180,11 +180,11 @@ function App() {
 
   async function selectWorkspace(id) {
     if (id === workspaceId) return;
-    // The coding workspace has a single active root and each tool enforces its bound project ID.
-    // Revoke the previous lease proactively before switching projects.
+    // Revoke only the project this page is leaving. A different tab may own
+    // the active project; leaving General workspace must not revoke its leases.
     try {
-      const response = await fetch('/api/projects/active/revoke', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
-      if (!response.ok && response.status !== 404) throw new Error('Could not revoke the previous coding folder.');
+      const response = await fetch('/api/projects/active/revoke', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({workspaceId}) });
+      if (!response.ok && response.status !== 404){const detail=await response.json().catch(()=>null);throw new Error('Could not revoke the previous coding folder.'+(detail?.error?' '+detail.error:''));}
     } catch (error) { setProjectError(error.message); return; }
     localStorage.setItem('langvision-active-project', id);
     setWorkspaceId(id); setInspection(null); setHistoryTarget(null); setProjectError('');
@@ -210,7 +210,7 @@ function App() {
   return <main className="lv-desktop" data-testid="langvision-desktop">
     <ProjectRail workspaceId={workspaceId} view={tab} onWorkspaceChange={id => void selectWorkspace(id)} onViewChange={setTab}/>
     <section className="lv-desk-body">
-      <UiControlBridge workspaceId={workspaceId} view={tab} onOpen={async id=>{await selectWorkspace(id);setTab('Agent');setMode('code');}}/>
+      <UiControlBridge workspaceId={workspaceId} view={tab} onOpen={async id=>{await selectWorkspace(id);setTab('Agent');}}/>
       <header className="lv-desk-header">
         <div className="lv-breadcrumb"><small>{tab === 'Agent' ? 'AGENT WORKSPACE' : 'XP-EVOLUTION / ' + tab.toUpperCase()}</small><strong>{projectName}</strong></div>
         <div className="lv-header-actions">
@@ -218,17 +218,13 @@ function App() {
             {['Agent', 'Agent Editor', 'Historia'].map(item => <button key={item} aria-pressed={tab === item}
               onClick={() => { setTab(item); setInspection(null); }}>{item === 'Agent Editor' ? 'Graph' : item}</button>)}
           </nav>
-          {tab === 'Agent' && <div className="lv-mode-switch" role="group" aria-label="Agent execution mode">
-            <button aria-pressed={mode === 'plan'} onClick={() => setMode('plan')} type="button">Plan</button>
-            <button aria-pressed={mode === 'code'} onClick={() => setMode('code')} type="button">Code</button>
-          </div>}
         </div>
       </header>
       {projectError && <div role="alert" className="lv-error">{projectError}</div>}
       <div className={'lv-desk-view' + (tab === 'Agent' ? ' is-agent' : '')}>
         {tab === 'Agent' && <div className="lv-agent-workbench">
           <section className="lv-agent-main">
-            <div className="lv-agent-heading"><h2>{conversation?.title || 'Agent conversation'}</h2><span>{mode === 'plan' ? 'Planning / read-only' : 'Code / approvals enforced'} · {activeProfile?.model ?? 'No model configured'}</span></div>
+            <div className="lv-agent-heading"><h2>{conversation?.title || 'Agent conversation'}</h2><span>Automatic intent · {activeProfile?.model ?? 'No model configured'}</span></div>
             <AssistantPanel key={workspaceId} workspaceId={workspaceId} surface="ai" context={{ projectId: workspaceId, mode }}
               allowProfileAdmin={false} onEditAgent={() => setTab('Agent Editor')}/>
           </section>
@@ -239,7 +235,7 @@ function App() {
               <div className="lv-inspector-card"><div className="lv-inspector-row"><Cpu size={14}/> Model <strong>{activeProfile?.provider === 'llamacpp' ? 'llama.cpp' : (activeProfile?.provider ?? 'Unset')}</strong></div>
                 <p>{activeProfile?.model ?? 'Select a model profile under Local models.'}</p></div>
               <div className="lv-inspector-card"><div className="lv-inspector-row"><ShieldCheck size={14}/> Approval policy <strong>Active</strong></div>
-                <p>Writes and terminal actions require explicit approval. Plan mode rejects mutating tools at the server.</p></div>
+                <p>Writes and terminal actions require explicit approval. Answer and planning requests remain read-only.</p></div>
             </div>
             <div className="lv-inspector-section"><div className="lv-inspector-title">Shortcuts</div><div className="lv-inspector-actions">
               <button type="button" onClick={() => setTab('Agent Editor')}>Edit agent graph</button>

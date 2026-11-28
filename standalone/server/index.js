@@ -8,12 +8,20 @@ import { ConsiliumToolHost } from './assistantAgent.js';
 import { createAssistantRouter } from './routes/assistant.js';
 import { createUiAcceptance } from './uiAcceptance.js';
 import { createAssistantDesignRouter } from './routes/assistantDesign.js';
-import { interruptActiveConversations, provisionLocalCodingAgent, recordWorkspaceAuditEvent } from './assistantStore.js';
+import { interruptActiveConversations, provisionLocalCodingAgent, recordWorkspaceAuditEvent, getConversation } from './assistantStore.js';
 import { localModelGateway } from './modelGateway.js';
+import {randomUUID} from 'node:crypto';
+import {inferenceArtifact} from './inferenceArtifact.js';
+import {runtimeSourceManifest} from './runtimeSourceManifest.js';
+import {createProtectedVerificationService} from './protectedVerificationService.js';
+import {digestJson} from './deterministicHarness.js';
+import {formatCodeModeSource} from './codeModeFormatter.js';
+import {createHarnessPhaseController} from './harnessPhaseController.js';
 import { ASSISTANT_CAPABILITIES, mcpConnections, refreshMcpConnection, saveMcpConnection } from './assistantCapabilities.js';
 import { exportAgentPackage, importAgentPackage } from './agentPackage.js';
 import { encodeAgentZip, decodeAgentZip, PACKAGE_LIMIT } from './agentZip.js';
-import { createCodingWorkspace } from './codingWorkspace.js';
+import { createMultiRootWorkspace } from './multiRootWorkspace.js';
+import {observeLlamaBudget} from './observedLlamaBudget.js';
 import { protectProjectToolCapabilities } from './projectGrantGuard.js';
 import { createWindowsCodeTools } from './windowsCodeTools.js';
 import { createWindowsTerminalObserveTools } from './windowsTerminalObserve.js';
@@ -28,6 +36,11 @@ import { createAgentExperienceRouter } from './agentExperienceRouter.js';
 import { createSkillCatalogStore } from './skillCatalogStore.js';
 import { createSkillCatalogGitHub } from './skillCatalogGitHub.js';
 import { createSkillCatalogRouter } from './skillCatalogRouter.js';
+import { createBuiltinSkillStore } from './builtinToolSkills.js';
+import { createBuiltinToolSkillsRouter } from './builtinToolSkillsRouter.js';
+import { PRIMITIVE_REGISTERED_TOOLS } from './primitiveAgentAdapters.js';
+import { createRuntimeHarness, createIntentClassifier } from './harnessRuntimeIntegration.js';
+import { modelConnectionForProfile } from './assistantStore.js';
 import { createGraphEvolutionService } from './graphEvolutionService.js';
 import { createGraphEvolutionRouter } from './graphEvolutionRouter.js';
 import { activeAssistantWorkflow, saveAssistantWorkflowDraft } from './assistantStore.js';
@@ -105,10 +118,11 @@ const fetchImpl = async (resource, options = {}) => {
   }
   return localModelGateway(resource, options, {managedModel:llamaManager.status().config});
 };
-const coding = createCodingWorkspace();
+const coding = createMultiRootWorkspace({onLeaseEvent:event=>recordWorkspaceAuditEvent({workspaceId:event.workspaceId,kind:'folder-lease',title:'Folder access '+event.reason,
+  summary:event.error??event.reason,status:event.reason==='granted'?'completed':'revoked',surface:'ai',signature:randomUUID(),metadata:{folderId:event.folderId,reason:event.reason,duration:event.duration,expiresAt:event.expiresAt}})});
 const projects = createProjectStore({ filename: path.join(dataDir, 'projects.json') });
 const llamaManager = createLlamaServerManager();
-if (process.env.LANGVISION_LLAMA_AUTOSTART === '1') llamaManager.start(inferenceDefaults);
+if (process.env.LANGVISION_LLAMA_AUTOSTART === '1')await llamaManager.start(inferenceDefaults).catch(error=>console.warn('llama.cpp autostart unavailable:',error.message));
 const terminalDrivers = process.platform === 'win32' && loopback && !externalOrigin
   ? await windowsTerminalDrivers().catch(error => { console.warn('Windows terminal unavailable:', error.message); return null; }) : null;
 const terminal = terminalDrivers ? createWindowsTerminal({
@@ -135,9 +149,22 @@ if (loopback && !externalOrigin) {
   ASSISTANT_CAPABILITIES.push(...coding.tools, ...research, ...(terminal?.tools ?? []), ...codeTools, ...terminalObserve, ...desktopUi.tools, ...browserUi.tools, ...memoryCapabilities, ...experienceCapabilities);
   provisionLocalCodingAgent(process.env, { terminal: Boolean(terminal) });
 }
-protectProjectToolCapabilities([...coding.tools, ...(terminal?.tools ?? []), ...codeTools, ...terminalObserve, ...desktopUi.tools, ...browserUi.tools], () => coding.status());
+coding.bindTools([...(terminal?.tools ?? []), ...codeTools, ...terminalObserve, ...desktopUi.tools, ...browserUi.tools]);
+protectProjectToolCapabilities([...coding.tools, ...(terminal?.tools ?? []), ...codeTools, ...terminalObserve, ...desktopUi.tools, ...browserUi.tools], (args,context) => coding.authorization(args,context));
 const toolHost = new ConsiliumToolHost({ contextBroker, fetchImpl, serviceBaseUrl });
-const agent = createAssistantRuntime({ toolHost, contextBroker, fetchImpl, serviceBaseUrl, mode: 'langgraph', terminal, research, memory: conversationMemory, evolution, skillCatalog });
+const harnessPhases=createHarnessPhaseController({db:assistantDebugDatabase(),onStop:(workspaceId,{reason}={})=>{harnessObserver.cancelWorkspace(workspaceId);if(reason!=='purge')evolution.setEnabled(workspaceId,false);}});
+const harnessObserver=createRuntimeHarness({db:assistantDebugDatabase(),validate:validatePrimitiveAgent,fetchImpl,serviceBaseUrl,connectionForProfile:modelConnectionForProfile,evolution,canLearn:workspaceId=>harnessPhases.learnerAllowed(workspaceId)});
+const intentClassifier=createIntentClassifier({fetchImpl,serviceBaseUrl,connectionForProfile:modelConnectionForProfile});
+const sourceManifest=await runtimeSourceManifest();
+const verification=createProtectedVerificationService({db:assistantDebugDatabase(),coding,conversationForId:getConversation,
+  isRunning:id=>agent.turnControllers.has(id),onReport:receipt=>recordWorkspaceAuditEvent({workspaceId:receipt.identity.workspaceId,
+   kind:'agent-protected-verification',title:'Protected completion verification',summary:receipt.allowed?'Required protected checks passed.':'Required protected checks did not pass.',
+   status:receipt.allowed?'completed':'failed',surface:'ai',signature:receipt.id,metadata:receipt})});
+const agent = createAssistantRuntime({ toolHost, contextBroker, fetchImpl, serviceBaseUrl, mode: 'langgraph', terminal, research, memory: conversationMemory, evolution, skillCatalog,harnessObserver,intentClassifier,resolveBudget:observeLlamaBudget,resolveArtifact:inferenceArtifact,sourceManifest,
+ completionGate:verification.completionGate,resolveWorkspaceManifest:workspaceId=>{
+  const snapshot=coding.manifestSnapshot(workspaceId);
+  return {...snapshot,roots:snapshot.roots.map(({files,...root})=>({...root,files:files.map(file=>({path:file.path,sha256:createHash('sha256').update(file.contents).digest('hex')}))}))};
+ } });
 interruptActiveConversations();
 for (const connection of mcpConnections().filter(item => item.enabled)) {
   try { await refreshMcpConnection(connection.id); } catch { console.warn('Unavailable MCP connection:', connection.id); }
@@ -146,13 +173,29 @@ const wrap = fn => async (req, res) => {
   try { await fn(req, res); } catch (error) { res.status(error.status ?? 422).json({ error: error.message }); }
 };
 app.get('/api/ready', (_req, res) => res.json({ ready: true }));
+app.get('/api/runtime/status',(_req,res)=>res.json({ready:true,running:agent.turnControllers.size,
+  active:[...agent.turnControllers.keys()].slice(0,100).map(conversationId=>({conversationId,workspaceId:assistantDebugDatabase().prepare('SELECT workspace_id FROM ai_conversations WHERE conversation_id=?').get(conversationId)?.workspace_id??null,nodeId:agent.activeNode(conversationId)?.nodeId??null})),truncated:agent.turnControllers.size>100}));
+app.post('/api/code-mode/format',wrap(async(req,res)=>res.json(formatCodeModeSource(req.body?.source))));
 if (loopback && !externalOrigin) {
   const codingStatus = () => ({ ...coding.status(), terminalAvailable: Boolean(terminal) });
+  const phaseProject=id=>{if(id!=='default')projects.get(id);return id;};
+  app.get('/api/evolution/phase',wrap(async(req,res)=>{const workspaceId=phaseProject(req.query.workspaceId);res.json({phase:harnessPhases.get(workspaceId),audit:harnessPhases.audit(workspaceId),learnerAllowed:harnessPhases.learnerAllowed(workspaceId),advancementAvailable:false});}));
+  app.post('/api/evolution/phase',wrap(async(req,res)=>res.json({phase:harnessPhases.transitionOperator(phaseProject(req.body?.workspaceId),req.body)})));
+  app.post('/api/verification/plans',wrap(async(req,res)=>res.json(verification.register(req.body))));
+  app.get('/api/verification/conversations/:id',wrap(async(req,res)=>{
+   const conversation=getConversation(req.params.id);
+   if(!conversation||conversation.workspaceId!==req.query.workspaceId)return res.sendStatus(404);
+   const identity={conversationId:conversation.id,workspaceId:conversation.workspaceId};
+   res.json({plan:verification.plan(identity),reports:verification.reports(identity)});
+  }));
   app.get('/api/coding-workspace', (_req, res) => res.json(codingStatus()));
   app.get('/api/coding-workspace/tools', (_req, res) => res.json([...coding.tools, ...research, ...(terminal?.tools ?? [])].map(({ name, description, risk, schema }) => ({ name, description, risk, schema }))));
-  app.put('/api/coding-workspace', wrap(async (req, res) => { coding.grant(req.body.path, req.body.write, Boolean(terminal) && req.body.terminal === true, 'default'); projects.clearActive(); res.json(codingStatus()); }));
+  app.put('/api/coding-workspace', wrap(async (req, res) => { coding.grant(req.body.path, req.body.write, Boolean(terminal) && req.body.terminal === true, 'default',undefined,{duration:req.body.duration}); projects.clearActive(); res.json(codingStatus()); }));
   app.post('/api/coding-workspace/revoke', (_req, res) => { coding.revoke(); projects.clearActive(); res.json(codingStatus()); });
-  app.use('/api/projects', createProjectRouter({ store: projects, coding, terminalAvailable: Boolean(terminal), memory: conversationMemory, onDelete: id => { evolution.deleteWorkspace(id); agentExperiences.purge(id); skillCatalog.purge(id); } }));
+  app.use('/api/projects', createProjectRouter({ store: projects, coding, terminalAvailable: Boolean(terminal), memory: conversationMemory, onDelete: id => {
+    for(const conversationId of agent.turnControllers.keys())if(getConversation(conversationId)?.workspaceId===id)agent.cancel(conversationId);
+    evolution.deleteWorkspace(id);agentExperiences.purge(id);skillCatalog.purge(id);verification.purge(id);harnessPhases.purge(id);harnessObserver.purge(id);
+  } }));
   app.use('/api/projects', createSkillsRouter({ store: projects, saveWorkspaceSkill: saveWorkspaceAiSkill }));
   app.use('/api/llama', createLlamaRouter({ manager: llamaManager, isBusy: () => agent.turnControllers.size > 0 }));
   app.use('/api/windows-tools', createWindowsToolsRouter({ ui: desktopUi, browser: browserUi, terminal,
@@ -172,12 +215,24 @@ app.post('/api/agent-packages', express.raw({ type: 'application/zip', limit: PA
   res.status(201).json(importAgentPackage(value));
 }));
 app.use('/api/assistant', createAssistantRouter({ agent, fetchImpl, serviceBaseUrl, memory: conversationMemory }));
-if (loopback && !externalOrigin) app.use('/api/acceptance', createUiAcceptance({db:assistantDebugDatabase(),agent}).router);
+if (loopback && !externalOrigin) app.use('/api/acceptance', createUiAcceptance({db:assistantDebugDatabase(),agent,verification}).router);
 if (loopback && !externalOrigin) app.use('/api/memory', createMemoryRouter({ memory: conversationMemory, projects, agent }));
 if (loopback && !externalOrigin) {
-  app.use('/api/evolution', createGraphEvolutionRouter({ evolution }));
+  app.use('/api/evolution', createGraphEvolutionRouter({ evolution,canEnable:workspaceId=>!harnessPhases.get(workspaceId).killed }));
   app.use('/api/experiences', createAgentExperienceRouter({ experiences: agentExperiences }));
   app.use('/api/skill-catalog', createSkillCatalogRouter({catalog:skillCatalog,github:skillGithub,experiences:agentExperiences}));
+  const builtins=createBuiltinSkillStore(assistantDebugDatabase(),()=>[...ASSISTANT_CAPABILITIES,...PRIMITIVE_REGISTERED_TOOLS]);
+  app.use('/api/builtin-tool-skills',createBuiltinToolSkillsRouter(builtins));
+  app.get('/api/evolution/learner-candidates',wrap(async(req,res)=>{
+    const workspaceId=String(req.query.workspaceId??'');if(workspaceId!=='default')projects.get(workspaceId);
+    res.json({candidates:harnessObserver.candidates.list(workspaceId)});
+  }));
+  app.get('/api/evolution/evidence',wrap(async(req,res)=>{
+    const workspaceId=String(req.query.workspaceId??'');if(workspaceId!=='default')projects.get(workspaceId);
+    const filters=Object.fromEntries(['kind','runId','caseId','graphHash','nodeId','toolName','author','reviewer','failureSignature','from','to'].filter(key=>req.query[key]!==undefined).map(key=>[key,req.query[key]]));
+    if(req.query.cursor!==undefined)filters.cursor=Number(req.query.cursor);if(req.query.limit!==undefined)filters.limit=Number(req.query.limit);
+    res.json(harnessObserver.ledger.queryPage(workspaceId,filters));
+  }));
 }
 app.use('/api/assistant', createAssistantDesignRouter({ agent, contextBroker, fetchImpl, serviceBaseUrl }));
 app.use(express.static(dist));

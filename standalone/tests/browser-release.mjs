@@ -20,8 +20,10 @@ try{
     if(ready)break;await new Promise(resolve=>setTimeout(resolve,100));
   }
   if(!ready)throw new Error('Disposable app did not start: '+output);
-  const browser=spawn(process.execPath,['tests/shipready-browser.mjs'],{cwd:standalone,env:{...env,LANGVISION_BASE_URL:base,LANGVISION_SCREENSHOT_DIR:path.join(root,'evidence','screenshots')},windowsHide:true,stdio:'inherit'});
+  const artifactDirectory=path.join(root,'evidence','harness-v2',path.basename(data));
+  const browser=spawn(process.execPath,['tests/shipready-browser.mjs'],{cwd:standalone,env:{...env,LANGVISION_BROWSER_FIXTURE:'1',LANGVISION_BASE_URL:base,LANGVISION_SCREENSHOT_DIR:artifactDirectory},windowsHide:true,stdio:'inherit'});
   const [code]=await once(browser,'exit');if(code!==0)throw new Error('Browser release smoke failed.');
+  console.log('Browser evidence: '+artifactDirectory);
 }finally{
   server.kill();await Promise.race([once(server,'exit'),new Promise(resolve=>setTimeout(resolve,3000))]);
   await fs.rm(data,{recursive:true,force:true,maxRetries:5,retryDelay:100});

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Cpu, HardDrive, Pause, Play, RefreshCcw, TriangleAlert } from 'lucide-react';
 import { ProfileSettings } from './AssistantPanel.tsx';
 const DEFAULT = { mode: 'single', modelsDir: '', memoryMarginMiB: 1024, modelPath: '', port: 8080, context: 8192, gpuLayers: 20, parallel: 1, batch: 512,
@@ -11,7 +11,9 @@ async function api(method, path, body) {
   return data;
 }
 export function LlamaPanel({ workspaceId }) {
-  const [draft, setDraft] = useState(DEFAULT);
+  const [draft, setDraftState] = useState(DEFAULT);
+  const draftDirty=useRef(false);
+  const setDraft=next=>{draftDirty.current=true;setDraftState(next);};
   const [status, setStatus] = useState(null);
   const [models,setModels]=useState([]);
   const [error, setError] = useState('');
@@ -20,10 +22,10 @@ export function LlamaPanel({ workspaceId }) {
     const data = await api('GET', '/status');
     setStatus(data);
     if (data.config?.mode === 'router') { const list=await api('GET','/models');setModels(list.models??[]); } else setModels([]);
-    setDraft({ ...DEFAULT, ...data.defaults, ...data.config });
+    if(!draftDirty.current)setDraftState({ ...DEFAULT, ...data.defaults, ...data.config });
   }, []);
   useEffect(() => { void refresh().catch(error => setError(error.message)); const interval = setInterval(() => void refresh().catch(() => {}), 5000); return () => clearInterval(interval); }, [refresh]);
-  async function act(fn) { setBusy(true); setError(''); try { setStatus(await fn()); } catch (error) { setError(error.message); } finally { setBusy(false); } }
+  async function act(fn) { setBusy(true); setError(''); try { setStatus(await fn()); draftDirty.current=false; } catch (error) { setError(error.message); } finally { setBusy(false); } }
   const number = (key, label, min, max, help) => <label>{label}<input type="number" min={min} max={max}
     value={draft[key]} onChange={event => setDraft({ ...draft, [key]: Number(event.target.value) })}/>{help && <small>{help}</small>}</label>;
   return <section className="lv-model-page">
@@ -41,7 +43,7 @@ export function LlamaPanel({ workspaceId }) {
       <label>Model API alias<input value={draft.alias} readOnly/></label>
       </>}
       {number('port', 'Loopback port', 1024, 65535)}
-      {number('context', 'KV context tokens', 2048, 262144, 'Large context is expensive; begin at 8K.')}
+      {number('context', 'KV context tokens', 2048, 1048576, 'Inkling supports up to 1M tokens. Actual capacity depends on llama.cpp, memory and parallel slots. Restart and verify before using.')}
       {number('gpuLayers', 'GPU layers', 0, 999, 'Lower this if CUDA allocations fail.')}
       {number('parallel', 'Parallel slots', 1, 8, 'One minimizes KV-cache overhead.')}
       </div><div className="lv-card"><h3><Cpu size={17}/> Memory & throughput</h3>

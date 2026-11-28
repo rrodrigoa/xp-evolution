@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+const directory=fs.mkdtempSync(path.join(os.tmpdir(),'model-usage-'));
+process.env.LANGVISION_DATA_DIR=directory;
+process.env.LANGVISION_DB=path.join(directory,'workspace.sqlite');
+process.env.CHRONOSQL_WORKSPACE_DB=process.env.LANGVISION_DB;
+const {assistantDebugDatabase,assistantWorkspaceDbPath,createConversation,addMessage}=await import('./assistantStore.js');
+assert.equal(assistantWorkspaceDbPath(),path.join(directory,'workspace.sqlite'));
+const {beginExecutionSpan,endExecutionSpan,conversationModelUsage}=await import('./assistantSpans.js');
+const {createIntentClassifier}=await import('./harnessRuntimeIntegration.js');
+test('persisted usage covers multiple requests and history pages without counting cached tokens twice',()=>{
+ const conversation=createConversation({workspaceId:'usage-A'});
+ const first=addMessage(conversation.id,'user','first');
+ const identity={workspaceId:'usage-A',executionId:first.id};
+ let id=beginExecutionSpan(identity,'model','inkling');
+ endExecutionSpan(id,'completed',{usage:{prompt_tokens:120,completion_tokens:20,prompt_tokens_details:{cached_tokens:100}},contextBudget:{requestedContext:1048576,allocatedPerSlot:32768,capacity:32768}});
+ // Duplicate completion cannot double-count the request or replace its counters.
+ endExecutionSpan(id,'completed',{usage:{prompt_tokens:900,completion_tokens:900}});
+ for(let i=0;i<510;i++)addMessage(conversation.id,'assistant','history');
+ const second=addMessage(conversation.id,'user','second');
+ id=beginExecutionSpan({...identity,executionId:second.id},'model','inkling');
+ endExecutionSpan(id,'failed',{usage:{prompt_tokens:10,completion_tokens:0}});
+ const other=createConversation({workspaceId:'usage-B'});
+ const otherMessage=addMessage(other.id,'user','other');
+ const foreign=beginExecutionSpan({workspaceId:'usage-B',executionId:otherMessage.id},'model','inkling');
+ endExecutionSpan(foreign,'completed',{usage:{prompt_tokens:9999,completion_tokens:9999}});
+ let usage=conversationModelUsage('usage-A',conversation.id);
+ assert.equal(usage.requests,2);assert.deepEqual(usage.tokens.input,{measured:130,knownRequests:2,complete:true});
+ assert.equal(usage.tokens.output.measured,20);assert.equal(usage.tokens.cachedInput.measured,100);
+ assert.equal(usage.tokens.cachedInput.complete,false);assert.equal(usage.failed,1);
+ const missing=beginExecutionSpan({...identity,executionId:second.id},'model','inkling');
+ endExecutionSpan(missing,'canceled');
+ usage=conversationModelUsage('usage-A',conversation.id);
+ assert.equal(usage.requests,3);assert.equal(usage.tokens.input.measured,130);assert.equal(usage.tokens.input.complete,false);assert.equal(usage.canceled,1);assert.equal(usage.retries,null);
+ assert.equal(conversationModelUsage('usage-B',conversation.id).requests,0);
+ assert.equal(conversationModelUsage('usage-B',conversation.id).tokens.input.measured,null);
+});
+test('intent inference records real gateway statistics outside graph execution context',async()=>{
+ const conversation=createConversation({workspaceId:'intent-usage'});
+ const message=addMessage(conversation.id,'user','question');
+ let wire;
+ const infer=createIntentClassifier({serviceBaseUrl:'http://127.0.0.1:8780',connectionForProfile:()=>({provider:'llamacpp'}),fetchImpl:async(_url,options)=>{
+  wire=JSON.parse(options.body);return Response.json({message:{content:'{"intent":"answer"}'},usage:{prompt_tokens:15,completion_tokens:4}});
+ }});
+ await infer({content:'question'},{profile:{model:'inkling-2-mini',baseUrl:'http://127.0.0.1:18781/v1',seed:27},identity:{workspaceId:'intent-usage',executionId:message.id}});
+ assert.equal(wire.options.seed,27);
+ const usage=conversationModelUsage('intent-usage',conversation.id);
+ assert.equal(usage.requests,1);assert.equal(usage.tokens.input.measured,15);assert.equal(usage.tokens.output.measured,4);
+ const row=assistantDebugDatabase().prepare("SELECT metadata_json FROM ai_execution_spans WHERE execution_id=?").get(message.id);
+ assert.equal(JSON.parse(row.metadata_json).purpose,'intent-classification');
+ assert.ok(!row.metadata_json.includes('question'));
+});

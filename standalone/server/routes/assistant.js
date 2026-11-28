@@ -1,4 +1,5 @@
 import { Router } from "express";
+import {conversationModelUsage} from '../assistantSpans.js';
 import { clearAssistantChat,clearWorkspaceAiHistory,clearWorkspaceJobAudit } from '../assistantHistory.js';
 import { listAssistantExecutions, getAssistantExecution, assistantExecutionTrace, assistantExecutionEvents, assistantExecutionInvocations,assistantAttemptInspection } from '../assistantExecutions.js';
 import { ASSISTANT_CAPABILITIES } from "../assistantCapabilities.js";
@@ -19,6 +20,7 @@ import {
   latestContextSnapshot,
   listAiProfiles,
   listConversations,
+  listMessages,
   getWorkspaceToolCall,
   listWorkspaceToolCalls,
   listWorkspaceAuditEvents,
@@ -31,9 +33,11 @@ import {
 } from "../assistantStore.js";
 import { validateModelConnection } from '../modelConnection.js';
 import { modelTimeoutMs } from '../assistantDeadlines.js';
+import {INKLING_MODEL,INKLING_ENDPOINT} from '../inferenceConfig.js';
 
-function conversationResponse(request, conversation) {
-  return request.query.compact === "1" ? compactConversation(conversation) : conversation;
+function serializeConversation(request, conversation,isRunning) {
+  const value=request.query.compact === '1'?compactConversation(conversation):conversation;
+  return value?{...value,runtime:{running:isRunning(conversation.id)}}:value;
 }
 
 async function workspaceRuns(fetchImpl, serviceBaseUrl) {
@@ -56,7 +60,9 @@ function validateProfile(profile) {
   const timeoutMs = modelTimeoutMs({ ...profile, ...connection });
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 7200000) throw new Error('Request timeout must be between 1 second and 2 hours.');
   if (!Number.isInteger(profile.maxConcurrency ?? 1) || (profile.maxConcurrency ?? 1) < 1 || (profile.maxConcurrency ?? 1) > 32) throw new Error('Invalid model concurrency limit.');
-  if ((profile.numCtx ?? 16384) > 262144 || (profile.numCtx ?? 16384) < 2048) throw new Error('Context budget must be between 2,048 and 262,144 tokens.');
+  const context=profile.numCtx??16384;
+  const limit=connection.provider==='llamacpp'&&profile.model===INKLING_MODEL&&profile.baseUrl?.replace(/\/$/,'')===INKLING_ENDPOINT?1048576:262144;
+  if(!Number.isSafeInteger(context)||context<2048||context>limit)throw new Error(`Context budget must be an integer between 2,048 and ${limit.toLocaleString('en-US')} tokens. Requested capacity is not an allocation.`);
   if (connection.baseUrlSource === 'environment') {
     if (!profile.model?.trim()) throw new Error('A model or deployment name is required.');
     return { ...profile, ...connection, baseUrl: '', thinkingMode: profile.thinkingMode ?? 'off' };
@@ -71,9 +77,6 @@ function validateProfile(profile) {
     throw new Error("Model base URL must use HTTP or HTTPS and cannot contain credentials.");
   }
   if (!profile.model?.trim()) throw new Error("A model name or deployment is required.");
-  if ((profile.numCtx ?? 16384) > 262144 || (profile.numCtx ?? 16384) < 2048) {
-    throw new Error("Model context must be between 2,048 and 262,144 tokens.");
-  }
   const thinkingMode = String(profile.thinkingMode ?? (profile.think ? "on" : "off")).trim().toLowerCase();
   if (!["off", "on", "low", "medium", "high"].includes(thinkingMode)) {
     throw new Error("Ollama thinking mode must be off, on, low, medium, or high.");
@@ -99,6 +102,7 @@ async function json(response) {
 export function createAssistantRouter({ agent, fetchImpl = fetch, serviceBaseUrl, memory = null }) {
   const router = Router();
   const isRunning=id=>Boolean(agent?.turnControllers?.has(id)||agent?.controllers?.has(id)||agent?.legacyAgent?.controllers?.has(id));
+  const conversationResponse=(request,conversation)=>serializeConversation(request,conversation,isRunning);
   router.post('/conversations/:conversationId/clear',(request,response)=>{
     try {
       if(request.body.confirmConversationId!==request.params.conversationId)throw new Error('Confirm the conversation to clear.');
@@ -300,6 +304,20 @@ export function createAssistantRouter({ agent, fetchImpl = fetch, serviceBaseUrl
     })));
   });
 
+  router.get('/conversations/:conversationId/usage', (request, response) => {
+    const conversation=getConversation(request.params.conversationId);
+    if(!conversation||conversation.workspaceId!==request.query.workspaceId)return response.status(404).json({error:'Conversation was not found.'});
+    response.json(conversationModelUsage(conversation.workspaceId,conversation.id));
+  });
+  router.get('/conversations/:conversationId/history', (request, response) => {
+    const before=request.query.before===undefined?null:Number(request.query.before),after=request.query.after===undefined?null:Number(request.query.after);
+    const limit=Number(request.query.limit??60),cursor=before??after;
+    if((before===null)===(after===null)||!Number.isSafeInteger(cursor)||cursor<1||!Number.isInteger(limit)||limit<1||limit>100)return response.status(400).json({error:'Provide one positive cursor (before or after) and limit 1–100.'});
+    const conversation=getConversation(request.params.conversationId);
+    if(!conversation||conversation.workspaceId!==request.query.workspaceId)return response.status(404).json({error:'Conversation was not found.'});
+    const rows=listMessages(conversation.id,limit+1,before,after),messages=after===null?rows.slice(-limit):rows.slice(0,limit);
+    return response.json({messages,hasMore:rows.length>limit,before:messages[0]?.sequence??null,after:messages.at(-1)?.sequence??null});
+  });
   router.get("/conversations/:conversationId", (request, response) => {
     const conversation = getConversation(request.params.conversationId);
     response.status(conversation ? 200 : 404).json(conversation ? conversationResponse(request, conversation) : { error: "Conversation was not found." });

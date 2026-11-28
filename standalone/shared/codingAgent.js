@@ -9,6 +9,7 @@ import { enhanceCodingDefinition } from './codingQuality.js';
 import { enhanceCodingMemoryDefinition } from './codingMemoryQuality.js';
 import { enhanceCodingExperienceDefinition } from './evolutionQuality.js';
 import {refineCodingPlanningDefinition} from './codingPlanning.js';
+import {addIntentRouting} from './intentGraph.js';
 
 export function configureCodingGuidance(definition) {
   let changed = false;
@@ -316,5 +317,5 @@ export function codingAgent({ research = ['web.fetch', 'web.search', ...browserR
   enhanceCodingMemoryDefinition(definition);
   enhanceCodingExperienceDefinition(definition);
   enhanceCodingTaskDefinition(definition);
-  return refineCodingPlanningDefinition(definition);
+  return addIntentRouting(refineCodingPlanningDefinition(definition));
 }

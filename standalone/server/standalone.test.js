@@ -14,6 +14,7 @@ import { __setAssistantDbForTests, activeAssistantWorkflow, assistantDebugDataba
 import { starterPrimitiveAgent } from '../shared/primitiveAgentStarter.js';
 import { ASSISTANT_CAPABILITIES, capabilityByName, mcpConnections, refreshMcpConnection, saveMcpConnection } from './assistantCapabilities.js';
 import { AssistantLangGraphRuntime } from './assistantGraph.js';
+import {createHarnessFailureObserver} from './harnessFailureObserver.js';
 import { ConsiliumToolHost } from './assistantAgent.js';
 import { exportAgentPackage, importAgentPackage } from './agentPackage.js';
 import { boundedOllamaOptions, localModelGateway, managedLlamaContext } from './modelGateway.js';
@@ -105,6 +106,21 @@ test('an authoritative edit receipt advances only the exact active change withou
   ]));
   const wrong=[{name:'workspace.edit',success:true,requestId:'bad',result:{operation:'write',path:'test.py'}}];
   assert.throws(()=>validateCodeChangeSnapshot([{...changes[0],status:'completed',evidenceReference:'bad'},{...changes[1],status:'active'}],changes,wrong),/does not match/);
+});
+
+test('an initialization failure preserves the single submitted request and marks its existing turn failed',async()=>{
+ const checkpoint=new Database(':memory:');__setAssistantDbForTests(new Database(':memory:'));
+ try{
+  const observer=createHarnessFailureObserver({db:assistantDebugDatabase(),validate:()=>[]});
+  const runtime=new AssistantLangGraphRuntime({toolHost:new ConsiliumToolHost({}),checkpointer:new SqliteSaver(checkpoint),harnessObserver:observer,resolveArtifact:async()=>{throw new Error('Artifact fixture unavailable');}});
+  const conversation=createConversation({workspaceId:'default',surface:'ai'}),result=await runtime.submit({conversationId:conversation.id,content:'Submit exactly once.',surface:'ai',context:{}});
+  assert.equal(result.messages.filter(message=>message.role==='user').length,1);
+  assert.equal(result.turns.length,1);assert.equal(result.turns[0].status,'failed');
+  assert.equal(runtime.turnControllers.size,0);assert.equal(runtime.executionControllers.size,0);
+  assert.equal(result.state,'failed');assert.ok(!result.messages.some(message=>message.payload?.finalAnswer));
+  const run=observer.ledger.list('default',{kind:'ExecutionRun'})[0];assert.equal(run.record.startedAt,null);assert.equal(run.record.modelHash,null);assert.equal(run.record.manifestStatus,'reconstructed-from-outcome-only');
+  assert.equal(observer.ledger.list('default',{kind:'ExecutionEvent'})[0].record.errorCode,'INITIALIZATION_FAILED');
+ }finally{checkpoint.close();closeAssistantStore();}
 });
 
 test('a non-model node can publish a bound chat status with its Historia attempt identity', async () => {
@@ -384,6 +400,7 @@ test('an exact approval survives checkpoint reopening and denial cannot execute 
     schema: objectSchema, execute: async args => { writes++; return { saved: args.value }; } };
   ASSISTANT_CAPABILITIES.push(capability);
   try {
+    const observer=createHarnessFailureObserver({db:assistantDebugDatabase(),validate:()=>[]});
     const profile = saveAiProfile({ displayName: 'Fixture', baseUrl: 'http://fixture', model: 'fixture' });
     const definition = starterPrimitiveAgent('Approval fixture', { tools: [capability] });
     definition.profileId = profile.id;
@@ -405,7 +422,7 @@ test('an exact approval survives checkpoint reopening and denial cannot execute 
       checkpoint?.close();
       checkpoint = new Database(checkpoints);
       const options = { contextBroker: {}, fetchImpl, serviceBaseUrl: 'http://fixture' };
-      return new AssistantLangGraphRuntime({ ...options, toolHost: new ConsiliumToolHost(options), checkpointer: new SqliteSaver(checkpoint) });
+      return new AssistantLangGraphRuntime({ ...options,harnessObserver:observer, toolHost: new ConsiliumToolHost(options), checkpointer: new SqliteSaver(checkpoint) });
     };
     for (const choice of ['approve', 'deny']) {
       const conversation = createConversation({ workspaceId: 'approval-workspace', surface: 'ai' });
@@ -418,6 +435,8 @@ test('an exact approval survives checkpoint reopening and denial cannot execute 
       assert.equal(result.state, choice === 'approve' ? 'idle' : 'needs-attention');
       assert.equal(result.messages.filter(message => message.payload?.finalAnswer).length, 1);
       assert.equal(writes, 1);
+      const resumed=observer.ledger.list('approval-workspace',{kind:'ExecutionEvent',runId:executionId}).find(event=>event.record.kind==='approval-resume');
+      assert.equal(resumed.record.sourceClarification,pending.clarification.id);assert.equal(resumed.record.decision,choice==='approve'?'approved':'denied');
     }
   } finally {
     checkpoint?.close();

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { StringDecoder } from 'node:string_decoder';
 import { RE2JS } from 're2js';
+import {createWindowsJobGuardFactory} from './windowsJobGuardian.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 const keys = { ENTER: '\r', CTRL_C: '\x03', ESC: '\x1b', UP: '\x1b[A', DOWN: '\x1b[B', RIGHT: '\x1b[C', LEFT: '\x1b[D', BACKSPACE: '\x7f' };
@@ -143,7 +144,8 @@ function locateShell(shell, env) {
 
 export async function windowsTerminalDrivers() {
   const [pty, xterm] = await Promise.all([import('node-pty'), import('@xterm/headless')]);
-  return { spawn: pty.spawn, Terminal: xterm.Terminal ?? xterm.default.Terminal, locateShell };
+  const guard=createWindowsJobGuardFactory();
+  return { spawn:(file,args,options)=>guard(pty.spawn(file,args,options)), Terminal: xterm.Terminal ?? xterm.default.Terminal, locateShell };
 }
 
 export function createWindowsTerminal({ authorize, drivers = windowsTerminalDrivers, resolveFolder = resolveTerminalFolder,
@@ -188,12 +190,15 @@ export function createWindowsTerminal({ authorize, drivers = windowsTerminalDriv
     clearTimeout(session.idle);
     session.grant.signal.removeEventListener('abort', session.revoke);
     session.data?.dispose();
-    // Close the ConPTY handle; CTRL_C alone is only keyboard input.
-    if (reason !== 'shell-exit') { try { session.pty.kill(); } catch {} }
-    session.finished = session.queue.then(() => {
+    // The reviewed native driver verifies its kernel job is empty and releases
+    // ConPTY handles. Injected portable fixtures retain their existing kill API.
+    let termination;
+    try{termination=session.pty.closeTree?session.pty.closeTree():reason!=='shell-exit'?session.pty.kill():null;}
+    catch(error){termination=Promise.reject(error);}
+    session.finished = Promise.all([session.queue,Promise.resolve(termination)]).then(([,cleanup])=>{session.cleanup=cleanup??null;},()=>{session.cleanupError=true;session.state='failed';}).then(() => {
       session.exit?.dispose();
       session.term.dispose();
-      onLifecycle(session.identity, { session_id: session.id, state: reason === 'output-flood' ? 'failed' : 'closed', reason, exit_code: session.exitCode });
+      onLifecycle(session.identity, { session_id: session.id, state: session.cleanupError||reason === 'output-flood' ? 'failed' : 'closed', reason:session.cleanupError?'process-cleanup-failed':reason, exit_code: session.exitCode,processTreeVerified:session.cleanup?.verified??null });
       setTimeout(() => sessions.delete(session.id), tombstoneMs).unref();
     });
     session.events.emit('change');
@@ -256,9 +261,13 @@ export function createWindowsTerminal({ authorize, drivers = windowsTerminalDriv
       if (session.state === 'closed') session.exitCode = exitCode;
       else void close(session, 'shell-exit', exitCode);
     });
+    try{
+      await pty.ready;context.signal?.throwIfAborted();
+      if(session.state!=='running'||openSettings(args,context).grant.id!==settings.grant.id)throw fail('PERMISSION_DENIED','Folder access changed before the terminal was ready.');
+    }catch(error){await close(session,'open-failed');throw fail('PTY_FAILURE','Protected ConPTY startup failed: '+String(error.message).slice(0,600));}
     touch(session);
     onLifecycle(session.identity, { session_id: session.id, state: 'running', shell: shell.name, cwd });
-    return { session_id: session.id, shell: shell.name, cwd, cols, rows, state: 'running' };
+    return { session_id: session.id, shell: shell.name, cwd, cols, rows, state: 'running',processTreeGuard:pty.ready?await pty.ready:null };
   }
   async function wait(args, context) {
     const session = get(args, context, true);
@@ -350,7 +359,8 @@ export function createWindowsTerminal({ authorize, drivers = windowsTerminalDriv
         const s = get(a, c, true);
         if (s.state === 'running') s.discarded = a.discard === true;
         await close(s, s.discarded ? 'discarded' : 'requested');
-        return { session_id: s.id, state: 'closed', exit_code: s.exitCode, discarded: s.discarded === true };
+        if(s.cleanupError)throw fail('PTY_PROCESS_GUARD','The terminal process tree cleanup was not independently confirmed.');
+        return { session_id: s.id, state: 'closed', exit_code: s.exitCode, discarded: s.discarded === true,processTreeVerified:s.cleanup?.verified??null };
       }, 'navigate'),
     ],
     listMonitors(workspaceId) {

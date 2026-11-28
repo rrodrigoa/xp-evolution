@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, execFile } from 'node:child_process';
 import { Router } from 'express';
+import {createServer} from 'node:net';
 import { inferenceDefaults, requireInklingConfig, INKLING_MODEL } from './inferenceConfig.js';
 
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
@@ -28,7 +29,7 @@ export function validateLlamaConfig(raw = {}) {
     if (!stat.isFile()) fail('GGUF model path must refer to a file.');
   }
   for (const [key, min, max, label] of [
-    ['port', 1024, 65535, 'Port'], ['context', 2048, 262144, 'Context'], ['parallel', 1, 8, 'Parallel slots'],
+    ['port', 1024, 65535, 'Port'], ['context', 2048, 1048576, 'Context'], ['parallel', 1, 8, 'Parallel slots'],
     ['gpuLayers', 0, 999, 'GPU layers'], ['batch', 16, 8192, 'Batch'],
     ['microBatch', 16, 8192, 'Micro batch'], ['threads', 1, 256, 'CPU threads']
   ]) config[key] = integer(config[key], min, max, label);
@@ -62,8 +63,16 @@ export async function readNvidiaGpuMemory({ execute = execFile } = {}) {
     return gpus.length && gpus.every(gpu => Number.isFinite(gpu.totalMiB) && gpu.totalMiB > 0) ? gpus : null;
   } catch { return null; } // Missing NVIDIA tools should not prevent server management.
 }
-export function createLlamaServerManager({ binary = process.env.LANGVISION_LLAMA_SERVER_BIN ?? '', spawnImpl = spawn, fetchImpl = fetch } = {}) {
+export async function assertLlamaPortAvailable(port){
+  await new Promise((resolve,reject)=>{
+    const server=createServer();
+    server.once('error',error=>reject(Object.assign(new Error(`The fixed llama.cpp port ${port} is unavailable (${error.code}). No model process was started.`),{status:409,code:'LLAMA_PORT_UNAVAILABLE'})));
+    server.listen({host:'127.0.0.1',port,exclusive:true},()=>server.close(resolve));
+  });
+}
+export function createLlamaServerManager({ binary = process.env.LANGVISION_LLAMA_SERVER_BIN ?? '', spawnImpl = spawn, fetchImpl = fetch, checkPort=assertLlamaPortAvailable } = {}) {
   let child = null, config = null, startedAt = null, lastExit = null, lastError = null, switching = false;
+  let starting=false,startRevision=0;
   let queue = Promise.resolve();
   let logs = [];
   const append = value => {
@@ -71,10 +80,16 @@ export function createLlamaServerManager({ binary = process.env.LANGVISION_LLAMA
     logs = [...logs, ...safe.split(/\r?\n/).filter(Boolean)].slice(-100);
   };
   function status() {
-    return { managed: true, state: switching ? 'switching-model' : child ? 'running-or-starting' : 'stopped', pid: child?.pid ?? null,
+    return { managed: true, state: starting?'checking-port':switching ? 'switching-model' : child ? 'running-or-starting' : 'stopped', pid: child?.pid ?? null,
       startedAt, config, lastExit, lastError, logs: logs.slice(-40), endpoint: config ? `http://127.0.0.1:${config.port}/v1` : null };
   }
-  function start(input) {
+  async function start(input){
+    if(child||starting)fail('A llama.cpp process is already managed or starting. Stop it before reconfiguring.',409);
+    const proposed=validateLlamaConfig(input),revision=++startRevision;starting=true;
+    try{await checkPort(proposed.port);if(revision!==startRevision)fail('Model startup was canceled.',409);starting=false;return spawnModel(proposed);}
+    finally{if(revision===startRevision)starting=false;}
+  }
+  function spawnModel(input) {
     if (child) fail('A llama.cpp process is already managed. Stop it before reconfiguring.', 409);
     if (!binary || !path.isAbsolute(binary) || !fs.statSync(binary, { throwIfNoEntry: false })?.isFile()) {
       fail('Set LANGVISION_LLAMA_SERVER_BIN to an existing absolute llama-server executable path.');
@@ -110,6 +125,7 @@ export function createLlamaServerManager({ binary = process.env.LANGVISION_LLAMA
     } catch { return { state: 'starting' }; }
   }
   function stop() {
+    startRevision++;starting=false;
     if (child) {
       const stopped = child.kill('SIGTERM');
       if (!stopped) fail('Unable to signal llama-server. Inspect the process manually.', 409);

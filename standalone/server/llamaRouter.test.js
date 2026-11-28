@@ -31,8 +31,8 @@ test('switch sends unload before load, rejects unknown IDs, serializes simultane
   return {ok:true,json:async()=>({success:true})};
  };
  const spawnImpl=()=>{const child=new EventEmitter();child.pid=123;child.stdout=new EventEmitter();child.stderr=new EventEmitter();child.kill=()=>true;return child;};
- const manager=createLlamaServerManager({binary,spawnImpl,fetchImpl});
- manager.start(cfg(root));
+ const manager=createLlamaServerManager({binary,spawnImpl,fetchImpl,checkPort:async()=>{}});
+ await manager.start(cfg(root));
  const [a,b]=await Promise.all([manager.switchModel('coding.gguf'),manager.switchModel('thinking.gguf')]);
  assert.equal(a.requested,'coding.gguf');assert.equal(b.requested,'thinking.gguf');
  assert.deepEqual(calls,['/models/unload:thinking.gguf','/models/load:coding.gguf','/models/unload:coding.gguf','/models/load:thinking.gguf']);

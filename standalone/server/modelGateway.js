@@ -4,6 +4,7 @@ import { nativeModelAdapter } from '../shared/nativeModelAdapter.js';
 import { debugTraceContext } from './assistantDebugTrace.js';
 import { fitLlamaContext } from './llamaContextBudget.js';
 import {INKLING_MODEL,INKLING_SAMPLING} from './inferenceConfig.js';
+import {observeLlamaBudget} from './observedLlamaBudget.js';
 export function inklingSampling(connection,model){return connection?.provider==='llamacpp'&&model===INKLING_MODEL&&connection.sendSampling!==false?{...INKLING_SAMPLING}:{};}
 
 // Model deadlines and user cancellation come from invokeGraphModel's AbortSignal.
@@ -84,6 +85,7 @@ export async function localModelGateway(resource, options = {}, {managedModel}={
       ...(connection?.provider==='llamacpp'&&tools?.length?{tool_choice:'required',thinking_budget_tokens:1024}:{}),
       ...(format ? { response_format: { type: 'json_object' } } : {}),
       ...inklingSampling(connection,model),
+      ...(connection.sendSampling!==false&&Number.isSafeInteger(tuning?.seed) ? { seed: tuning.seed } : {}),
       ...(connection.sendSampling !== false && Number.isFinite(tuning?.temperature) ? { temperature: tuning.temperature } : {}),
       ...(connection.reasoningEffort ? { reasoning_effort: connection.reasoningEffort } : {}),
       ...(tuning?.num_predict ? { [connection.tokenLimitParameter ?? 'max_tokens']: tuning.num_predict } : {}),
@@ -92,10 +94,11 @@ export async function localModelGateway(resource, options = {}, {managedModel}={
     const target = base.href.replace(/\/$/, '') + tail;
     let contextBudget;
     if(connection?.provider==='llamacpp'&&path.endsWith('/chat')){
-      const capacity=managedLlamaContext(base,model,tuning,managedModel);
+      const allocation=await observeLlamaBudget({baseUrl:base.href.replace(/\/$/,''),model,numCtx:tuning?.num_ctx},{signal:options.signal});
+      const capacity=Math.min(managedLlamaContext(base,model,tuning,managedModel),allocation.effective);
       const fitted=await fitLlamaContext(requestBody,{baseUrl:base.href,context:capacity,signal:options.signal});
       requestBody=fitted.body;
-      contextBudget={capacity,promptTokens:fitted.promptTokens,maxOutput:requestBody.max_tokens,droppedMessages:fitted.droppedMessages,droppedHistory:fitted.droppedHistory};
+      contextBudget={capacity,requestedContext:tuning?.num_ctx??null,allocatedPerSlot:allocation.allocatedPerSlot,allocationVerified:allocation.verified,slots:allocation.slots,promptTokens:fitted.promptTokens,maxOutput:requestBody.max_tokens,droppedMessages:fitted.droppedMessages,droppedHistory:fitted.droppedHistory};
       debugTraceContext()?.capture?.('llama-context-budget',{promptTokens:fitted.promptTokens,droppedMessages:fitted.droppedMessages,maxOutput:requestBody.max_tokens});
     }
     if (!compatible && path.endsWith('/chat') && input.expectedDigest) {
@@ -152,7 +155,7 @@ export async function localModelGateway(resource, options = {}, {managedModel}={
     if (!compatible || !path.endsWith('/chat')) return json(value);
     const message = value.choices?.[0]?.message;
     if (!message) return json({ error: 'Model returned no message.' }, 502);
-    const sampling=Object.fromEntries(['temperature','top_p','top_k','min_p'].filter(key=>Number.isFinite(requestBody?.[key])).map(key=>[key,requestBody[key]]));
+    const sampling=Object.fromEntries(['temperature','top_p','top_k','min_p','seed'].filter(key=>Number.isFinite(requestBody?.[key])).map(key=>[key,requestBody[key]]));
     return json({ model: value.model, usage: value.usage, contextBudget,sampling, finishReason:value.choices?.[0]?.finish_reason, message: {
       ...message, ...(message.reasoning_content || message.reasoning ? { thinking: message.reasoning_content ?? message.reasoning } : {}),
       ...(message.tool_calls ? { tool_calls: message.tool_calls.map(({ function: fn, ...call }) => ({
