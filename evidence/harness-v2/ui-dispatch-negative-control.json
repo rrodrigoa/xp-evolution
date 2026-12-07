@@ -24,7 +24,7 @@
   },
   "candidateProof": {
     "checkId": "ui-project-dispatch",
-    "subjectHash": "770890c1614ff1938f837473d331bc5f47f2f336385efb634026fd9506f598c4",
+    "subjectHash": "058f8c975e30a90d569a6995c71314f96415fd803ef8b3f24b5ac2bd59d498d1",
     "planHash": "eaf6ecf8b95c7446da4267340f88487a9431901a29443da4457a82761ec4908a",
     "status": "passed",
     "artifactHash": "655dbf9cf43afe626e432cf588615ef64b0bccab0bf993da92d60d1b0cef625d",

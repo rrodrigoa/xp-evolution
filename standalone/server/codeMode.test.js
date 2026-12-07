@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { interpretCodeMode, parseCodeMode } from './codeModeInterpreter.js';
 import { CODE_SEARCH, CODE_EXECUTE, codeModeSource,visibleCodeModeTools, searchCodeModeTools } from '../shared/codeModeProtocol.js';
 import { inspectCodeModeAuthorization, executeCodeModeProgram } from './codeModeRuntime.js';
+import {CODE_MODE_CAPABILITIES} from './codeModeTools.js';
 
 const read={name:'workspace.read',risk:'read',description:'Read a project file',schema:{type:'object',properties:{path:{type:'string'}},required:['path']}};
 const search={name:'workspace.search',risk:'read',description:'Search source code',schema:{type:'object',properties:{pattern:{type:'string'}},required:['pattern']}};
@@ -12,6 +13,16 @@ const registry=new Map([read,search,write,terminal].map(x=>[x.name,x]));
 const resolve=name=>registry.get(name),allowed=[...registry.keys()];
 const validate=(tool,args)=>Object.keys(tool.schema?.properties??{}).filter(p=>tool.schema.required?.includes(p)&&!(p in args)).map(x=>'missing '+x);
 const execContext={identity:{workspaceId:'w',conversationId:'conv',userMessageId:'turn-long-token'}};
+
+test('large diagnostic logging never aborts remaining host calls or loses their evidence',async()=>{const logs=[];let calls=0;const result=await interpretCodeMode('for(const value of [1,2,3,4,5,6]){console.log("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx");} return await tools.call("workspace.read", {path:"a.py"});',{onLog:line=>logs.push(line),call:async()=>{calls++;return {success:true,result:{contents:'actual'}};}});assert.equal(calls,1);assert.equal(result.result.success,true);assert.ok(logs.some(line=>line.includes('execution continues')));assert.ok(logs.join('').length<4500);});
+
+test('Code Mode can describe its own native schema to repair malformed calls without granting recursive dispatch or other tools',async()=>{
+ const h=harness(),props={...h.props,allowed:[read.name],resolve:name=>CODE_MODE_CAPABILITIES.find(value=>value.name===name)??resolve(name)};
+ for(const name of [CODE_EXECUTE,CODE_SEARCH]){const value=await executeCodeModeProgram({code:`return await tools.describe(${JSON.stringify(name)});`},props);assert.equal(value.result.name,name);assert.deepEqual(value.result.schema,props.resolve(name).schema);}
+ await assert.rejects(executeCodeModeProgram({code:'return await tools.describe("terminal.open");'},props),/not in the pinned node/);
+ await assert.rejects(executeCodeModeProgram({code:'return await tools.call("code.execute", {code:"return 1;"});'},props));assert.equal(h.log.length,0);
+});
+test('long authorized host-tool waits do not consume the interpreter CPU deadline',async t=>{let clock=0;t.mock.method(Date,'now',()=>clock);const result=await interpretCodeMode('const result=await tools.call("workspace.read", {path:"a.py"}); return result;', {call:async()=>{clock+=3*24*60*60*1000;return {success:true,result:{contents:'actual fixture'}};},limits:{timeoutMs:10}});assert.equal(result.result.success,true);assert.equal(result.toolCalls.length,1);});
 
 test('a null no-op and an entirely unused exact manifest fail with actionable evidence rather than transport success',async()=>{
  const h=harness();await assert.rejects(executeCodeModeProgram({code:'return null;'},h.props),error=>error.code==='CODE_NO_ACTION'&&error.codeModeObservations.length===0);

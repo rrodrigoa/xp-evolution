@@ -3,7 +3,7 @@ import { formatExpandedToolTranscript } from '../../../../shared/codeModeTranscr
 import { Braces, ChevronDown, CheckCircle2, XCircle, CircleAlert, ExternalLink, ShieldCheck, ArrowDownRight, Copy, Terminal, Clock3, ListFilter } from 'lucide-react';
 
 /** Visible transcript of an audited, composed Code Mode program; no pretend thinking. */
-export function CodeModeActivity({ message, toolCalls = [], onHistoria = () => {}, detail = 'normal' }) {
+export function CodeModeActivity({ message, toolCalls = [], onHistoria = () => {}, detail = 'normal',historical=false }) {
   const payload=message.payload ?? {};
   const observations=Array.isArray(payload.observations)?payload.observations:[];
   const receipts = new Map(toolCalls.map(call=>[call.id,call]));
@@ -49,8 +49,8 @@ export function CodeModeActivity({ message, toolCalls = [], onHistoria = () => {
       <details className="lv-code-mode-source" open={detail==='verbose'}>
         <summary><Braces size={13}/> Program <ChevronDown size={13}/></summary>
         <div className="lv-code-mode-code-header"><span>Read-only interpreter · exact approval manifest for mutations</span>
-          <button type="button" onClick={copy} title="Copy original Code Mode TypeScript source"><Copy size={12}/> {copied?'Copied':'Copy'}</button>
-          <button type="button" onClick={download} title="Download exact source bytes; the Windows text clipboard may convert line endings">Download original source</button>
+          <button type="button" onClick={copy} title={historical?'Copy displayed historical source (redaction applied)':'Copy original Code Mode TypeScript source'}><Copy size={12}/> {copied?'Copied':'Copy'}</button>
+          <button type="button" onClick={download} title={historical?'Historical view with protected redaction':'Download exact source bytes; the Windows text clipboard may convert line endings'}>{historical?'Download displayed source':'Download original source'}</button>
           <button type="button" onClick={()=>void format()} disabled={formatBusy}>{formatted?.source===payload.code?'Show original source':'Format for reading'}</button>
         </div>
         {formatted?.source===payload.code&&<small>Formatted display only · copying uses the original source</small>}{formatError&&<small role="status">{formatError}</small>}

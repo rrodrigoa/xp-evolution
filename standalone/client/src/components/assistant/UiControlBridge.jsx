@@ -18,7 +18,7 @@ export function UiControlBridge({workspaceId,view,onOpen}){
       let ok=false,error;setLabel('Acting · '+command.kind);
       try{
         if(document.visibilityState!=='visible')throw new Error('Show this page before sending UI commands.');
-        if(!['start','show','decision','cancel'].includes(command.kind))throw new Error('Unsupported UI command.');
+        if(!['start','show','decision','cancel','checkpoint'].includes(command.kind))throw new Error('Unsupported UI command.');
         const initial=useAssistantStore.getState();
         if(initial.loading&&initial.conversation?.id!==command.conversationId)throw new Error('Another conversation is busy; UI was not switched.');
         await current.current.onOpen(command.workspaceId);
@@ -41,6 +41,11 @@ export function UiControlBridge({workspaceId,view,onOpen}){
           const card=await until(()=>[...document.querySelectorAll('[data-testid="assistant-clarification"]')].find(c=>c.dataset.clarificationId===command.clarificationId));
           const button=await until(()=>{const b=card.querySelector(command.response==='approve'?'.lv-review-allow':'.lv-review-deny');return b&&!b.disabled?b:null;});
           card.scrollIntoView({block:'center'});button.focus();await paint();await new Promise(resolve=>setTimeout(resolve,250));if(document.visibilityState!=='visible')throw new Error('Page hidden before review decision.');button.click();
+        }else if(command.kind==='checkpoint'){
+          if(!document.querySelector('[data-testid="recovery-canvas"]')){const button=await until(()=>[...document.querySelectorAll('button')].find(button=>button.textContent==='Checkpoints'));button.click();}
+          await until(()=>document.querySelector('[data-testid="recovery-canvas"]'));
+          window.dispatchEvent(new CustomEvent('xp-evolution:inspect-checkpoint',{detail:{checkpointId:command.checkpointId}}));
+          await until(()=>document.querySelector('[aria-label="Selected checkpoint"]')?.dataset.checkpointId===command.checkpointId);await paint();
         }else if(command.kind==='cancel'){
           const button=document.querySelector('[aria-label="Stop assistant"]');
           if(!button||button.disabled)throw new Error('Visible Stop button is unavailable.');button.click();

@@ -1,5 +1,6 @@
 import { validateAgentSchema } from './agentJsonSchema.js';
 
+import {validExecutionLimit} from './agentExecutionLimits.js';
 export const PRIMITIVE_VERSION = 5;
 export const PRIMITIVE_TYPES = [
   ['start', 'Start', 'boundary', 'Construct declared JSON from entry data.'],
@@ -73,7 +74,7 @@ export function validatePrimitiveAgent(definition) {
     const fail = message => errors.push(`${key}: ${message}`);
     if (!graph || graph.schemaVersion !== 5 || typeof graph.name !== 'string' || !graph.name.trim()) { fail('Name and version 5 are required.'); continue; }
     if (!Array.isArray(graph.nodes) || graph.nodes.length > 64 || !Array.isArray(graph.edges) || graph.edges.length > 128) { fail('Use up to 64 nodes and 128 edges.'); continue; }
-    if (!Number.isInteger(graph.maxSteps) || graph.maxSteps < 1 || graph.maxSteps > 1000) fail('Set maxSteps between 1 and 1000.');
+    if (!validExecutionLimit(graph.maxSteps,1000)) fail('Set maxSteps to -1 (unlimited) or between 1 and 1000.');
     const ids = new Set(graph.nodes.map(node => node.id));
     if (ids.size !== graph.nodes.length) fail('Node IDs must be unique.');
     if (graph.nodes.filter(node => node.handler === 'start').length !== 1) fail('Exactly one Start is required.');
@@ -127,7 +128,7 @@ export function validatePrimitiveAgent(definition) {
       if(s.researchInstructions!==undefined&&typeof s.researchInstructions!=='string')fail(`${prefix}Research instructions must be text.`);
       if(s.toolContractInstructions!==undefined&&typeof s.toolContractInstructions!=='string')fail(`${prefix}Tool contract instructions must be text.`);
       if(s.planExemptTools!==undefined&&(!Array.isArray(s.planExemptTools)||s.planExemptTools.some(name=>!s.toolNames?.includes(name))))fail(`${prefix}Plan-exempt tools must be selected from this node's available tools.`);
-      if (s.maxNoProgressCalls!==undefined && (!Number.isInteger(s.maxNoProgressCalls)||s.maxNoProgressCalls<1||s.maxNoProgressCalls>500)) fail(`${prefix}Set a no-progress call limit from 1 to 500.`);
+      if (s.maxNoProgressCalls!==undefined && !validExecutionLimit(s.maxNoProgressCalls,500)) fail(`${prefix}Set a no-progress call limit to -1 (unlimited) or from 1 to 500.`);
       if (s.questionMode !== undefined && !['model','template'].includes(s.questionMode)) fail(`${prefix}Select model or template approval wording.`);
       if (s.questionInstructions !== undefined && typeof s.questionInstructions !== 'string') fail(`${prefix}Approval instructions must be text.`);
       if (!['replace', 'merge-input'].includes(s.outputMode)) fail(`${prefix}Choose an output mode.`);
@@ -145,9 +146,9 @@ export function validatePrimitiveAgent(definition) {
         if (!Array.isArray(s.toolNames) || s.toolNames.some(name => typeof name !== 'string')) fail(`${prefix}Declare tool availability explicitly.`);
         if (node.operationVersion === 2) {
           if (s.protocolInstructions !== undefined && typeof s.protocolInstructions !== 'string') fail(`${prefix}Native call instructions must be text.`);
-          if (s.maxOutputTokens !== undefined && (!Number.isInteger(s.maxOutputTokens) || s.maxOutputTokens < 1 || s.maxOutputTokens > 131072)) fail(`${prefix}Set an output-token limit from 1 to 131072.`);
+          if (s.maxOutputTokens !== undefined && !validExecutionLimit(s.maxOutputTokens,131072)) fail(`${prefix}Set output tokens to -1 (available model context) or from 1 to 131072.`);
           if (s.context && !checkBinding(s.context)) fail(`${prefix}Invalid context binding.`);
-          if (!Number.isInteger(s.maxModelCalls) || s.maxModelCalls < 1 || s.maxModelCalls > 500 || !Number.isInteger(s.maxRepeatedCalls) || s.maxRepeatedCalls < 1 || s.maxRepeatedCalls > 100) fail(`${prefix}Set finite model-call and repeated-action budgets.`);
+          if (!validExecutionLimit(s.maxModelCalls,500)||!validExecutionLimit(s.maxRepeatedCalls,100)) fail(`${prefix}Set model-call and repeated-action limits to -1 (unlimited) or positive supported values.`);
           if (s.inputSchema) errors.push(...validateAgentSchema(s.inputSchema, null, true).map(error => `${key}: ${prefix}${error}`));
           if (s.toolNames?.length && !graph.edges.some(edge => edge.source === node.id && edge.kind === 'tools' && graph.nodes.find(target => target.id === edge.target)?.handler === 'tool')) fail(`${prefix}Connect an explicit tools edge to a Tool node.`);
           if (graph.edges.filter(edge => edge.source === node.id && edge.kind === 'tools').length > 1) fail(`${prefix}Only one tool-request destination is permitted.`);

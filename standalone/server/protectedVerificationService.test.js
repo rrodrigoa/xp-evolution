@@ -27,6 +27,7 @@ test('protected plans require explicit operator consent and exact live project/f
   assert.throws(()=>f.service.register({...f.registration,folderId:'other'}),/grant absent/);
   f.busy(true);assert.throws(()=>f.service.register(f.registration),/before execution/);f.busy(false);
   const pinned=f.service.register(f.registration);assert.equal(pinned.planHash,f.service.register(f.registration).planHash);
+  const contract=f.service.completionGate.publicContract(f.identity);assert.equal(contract.planHash,pinned.planHash);assert.match(contract.modules['tetris.game'],/Game\(seed=None\)/);assert.equal(f.service.completionGate.publicContract({...f.identity,workspaceId:'another'}),null);assert.equal(f.service.completionGate.publicContract({...f.identity,conversationId:'another'}),null);assert.ok(!JSON.stringify(contract).includes('outcomes'));assert.match(contract.permissions,/grants no capabilities/);
   f.coding.grant(f.root,true,false,'default','root-b');
   assert.throws(()=>f.service.register({...f.registration,folderId:'root-b'}),/immutable/);
   f.coding.revoke();await assert.rejects(f.service.completionGate({identity:f.identity}),/grant absent/);
@@ -48,9 +49,14 @@ test('actual native LangGraph cannot publish against missing protected behavior;
 test('actual protected host oracle accepts historical control and rejects changed source in native persisted service',{skip:!enabled,timeout:180000},async()=>{
  const f=await fixture();try{
   await fs.cp(fileURLToPath(new URL('../../deliverables/tetris/tetris/',import.meta.url)),path.join(f.root,'tetris'),{recursive:true,filter:source=>!source.includes('__pycache__')});
+  await fs.mkdir(path.join(f.root,'data'));await fs.writeFile(path.join(f.root,'data','asset.bin'),Buffer.from([0,255,13,10]));
   f.service.register(f.registration);
   const passed=await f.service.completionGate({identity:f.identity});assert.equal(passed.allowed,true);
+  assert.equal(f.service.checkpointEvidence(f.identity,f.coding.recoverySnapshot('default')).status,'passed');assert.equal(f.service.checkpointEvidence({...f.identity,userMessageId:'other-run'},f.coding.recoverySnapshot('default')).status,'neutral');
+  const slice=await f.service.verifySlice(f.identity,'geometry');assert.equal(slice.passed,true);assert.equal(slice.total,8);assert.equal(slice.cached,false);assert.equal(slice.completionAuthority,false);assert.equal((await f.service.verifySlice(f.identity,'geometry')).cached,true);
+  await fs.writeFile(path.join(f.root,'data','asset.bin'),Buffer.from([1,255,13,10]));const changedSlice=await f.service.verifySlice(f.identity,'geometry');assert.equal(changedSlice.cached,false);assert.notEqual(changedSlice.fingerprint,slice.fingerprint);assert.equal(changedSlice.passed,true);
   const first=f.service.reports(f.identity)[0];assert.ok(first.report.outcomes[0].assertions>=400);
+  assert.equal(f.service.checkpointEvidence(f.identity,f.coding.recoverySnapshot('default')).status,'neutral','changed binary asset invalidates the earlier full verification');
   assert.equal(f.db.prepare('SELECT count(*) n FROM lv_protected_artifacts').get().n,1);
   await fs.writeFile(path.join(f.root,'tetris/pieces.py'),'print("Ran 40 tests in 0.01s\\nOK")\n');
   const failed=await f.service.completionGate({identity:f.identity});assert.equal(failed.allowed,false);assert.notEqual(failed.subjectHash,passed.subjectHash);

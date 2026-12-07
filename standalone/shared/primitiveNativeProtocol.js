@@ -28,7 +28,7 @@ export function nativeFinishTool(workflow, node, bindings) {
     } } } };
 }
 export function nativeModelMessages(request) {
-  const observationBytes=request.harnessBudget?.observationBytes??12288;
+  const observationBytes=request.executionLimits===-1?-1:request.harnessBudget?.observationBytes??12288;
   request={...request,transcript:projectObservationMessages(projectNativeTranscript(request.transcript),observationBytes),
    ...(request.latestObservation?{latestObservation:projectObservation(request.latestObservation,observationBytes)}:{})};
   // History has one separately budgeted channel. An entry binding must not leak

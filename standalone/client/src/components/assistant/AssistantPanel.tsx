@@ -12,6 +12,7 @@ import { applyAssistantClientAction, assistantConversationItems, assistantGpuSta
 import { createAssistantScrollFollower } from './assistantScroll.js';
 import { mergeHistoryWindow } from '../../../../shared/chatPresentation.js';
 import { ExecutionActivity, ReviewApproval } from './ExecutionActivity.jsx';
+import { RecoveryCanvas } from './RecoveryCanvas.jsx';
 import { TaskOverview } from './TaskTimeline.jsx';
 import { ConversationMemoryBadge } from './ProjectMemoryPanel.jsx';
 import { ConversationChanges } from './FileChanges.jsx';
@@ -181,7 +182,7 @@ export function ProfileSettings({ workspaceId, initiallyOpen = false }: { worksp
         </>}
         <label>{draft.provider==='ollama'?'Find cached model':'Find available model'}<input type="search" aria-label="Find cached model" value={modelSearch} onChange={event=>setModelSearch(event.target.value)}/></label>
         <label>{draft.provider==='ollama'?'Cached model':'Available models'}<select data-testid="assistant-profile-model" value={draft.model} onChange={event=>selectModel(event.target.value)}><option value={draft.model}>{draft.model || 'Select a model'}</option>{models.filter(model=>model.name!==draft.model&&model.name.toLowerCase().includes(modelSearch.toLowerCase())).map(model=><option key={model.name} value={model.name}>{model.name}{model.size?` / ${(model.size/1024**3).toFixed(1)} GiB`:''}</option>)}</select></label>
-        <label>Request timeout (seconds)<input type="number" min={1} max={7200} placeholder="Use server default" value={draft.timeoutMs == null ? '' : draft.timeoutMs / 1000} onChange={event=>setDraft(current=>({...current,timeoutMs:event.target.value === '' ? null : Number(event.target.value)*1000}))}/></label>
+        <label>Request timeout (seconds; -1 unlimited)<input type="number" min={-1} max={7200} placeholder="Use server default" value={draft.timeoutMs == null ? '' : draft.timeoutMs===-1?-1:draft.timeoutMs / 1000} onChange={event=>setDraft(current=>({...current,timeoutMs:event.target.value === '' ? null : Number(event.target.value)===-1?-1:Number(event.target.value)*1000}))}/></label>
         {draft.provider==='ollama'&&<label>Thinking<select data-testid="assistant-profile-thinking" value={draft.thinkingMode} onChange={event => setDraft({ ...draft, thinkingMode: event.target.value, think: event.target.value !== "off" })}>{thinkingInvalid&&<option value={draft.thinkingMode}>{draft.thinkingMode} / unsupported by this model</option>}{thinkingModes.map(mode => <option key={mode} value={mode}>{mode}</option>)}</select></label>}
       </div>
       </fieldset>
@@ -262,6 +263,12 @@ export function ProfileSettings({ workspaceId, initiallyOpen = false }: { worksp
   );
 }
 
+function ExecutionSupervision({workspaceId,conversationId}:{workspaceId:string,conversationId?:string}){
+ const [policy,setPolicy]=useState<number|null|undefined>(),[progress,setProgress]=useState<any>(null);
+ useEffect(()=>{let active=true;setProgress(null);const update=async()=>{try{const runtime=await fetch('/api/runtime/status').then(response=>response.json());if(active)setPolicy(runtime.executionLimits);if(conversationId){const response=await fetch(`/api/assistant/conversations/${encodeURIComponent(conversationId)}/progress?workspaceId=${encodeURIComponent(workspaceId)}`);if(response.ok&&active)setProgress(await response.json());}}catch{/* Connection state is displayed by the existing service controls. */}};void update();const timer=setInterval(()=>void update(),15000);return()=>{active=false;clearInterval(timer);};},[workspaceId,conversationId]);
+ return <><span title="Operator execution policy; grants and protected verification remain required">Execution limits: {policy===-1?'disabled (-1)':policy===null?'saved':'checking'}</span>{progress?.executionId&&<span role={progress.reviewRecommended?'status':undefined} title={`Observed outcomes from the latest ${progress.windowResults??0} tool results; this is not completion evidence`}>{progress.reviewRecommended?'Review repeated observations':progress.status} · {progress.successfulWrites??0} writes · {progress.passingTestRuns??0} test runs (recent)</span>}</>;
+}
+
 export function AssistantPanel({
   workspaceId,
   surface,
@@ -283,6 +290,8 @@ export function AssistantPanel({
   const refresh = useAssistantStore(state => state.refresh);
   const clearConversation = useAssistantStore(state => state.clearConversation);
   const [confirmClear,setConfirmClear]=useState(false);
+  const [checkpointView,setCheckpointView]=useState(false);
+  useEffect(()=>setCheckpointView(false),[workspaceId,conversation?.id]);
   const [input, setInput] = useState("");
   useEffect(()=>{
     const draft=(event:Event)=>{const detail=(event as CustomEvent).detail;if(detail.workspaceId===workspaceId&&detail.conversationId===conversation?.id)setInput(detail.prompt);};
@@ -359,6 +368,12 @@ export function AssistantPanel({
   useEffect(()=>{if(frozen&&(conversation?.messages?.at(-1)?.sequence??0)>(frozen.at(-1)?.sequence??0))setHasNewer(true);},[conversation?.messages,frozen]);
   useEffect(()=>()=>historyAbort.current?.abort(),[]);
   function jumpLatest(){historyAbort.current?.abort();historyAbort.current=null;historyEpoch.current++;historyBusy.current=false;anchor.current=null;setFrozen(null);setHasOlder(true);setHasNewer(true);setHistoryError('');setDetached(false);scrollFollower.current.reset();scrollFollower.current.follow(messagesRef.current);}
+  async function locateCheckpoint(checkpoint:any){
+    setCheckpointView(false);if(useAssistantStore.getState().conversation?.id!==checkpoint.conversationId)await useAssistantStore.getState().openConversation(checkpoint.conversationId);
+    historyAbort.current?.abort();const controller=new AbortController();historyAbort.current=controller;const epoch=++historyEpoch.current;historyBusy.current=true;
+    try{const response=await fetch(`/api/assistant/conversations/${encodeURIComponent(checkpoint.conversationId)}/history?workspaceId=${encodeURIComponent(workspaceId)}&around=${encodeURIComponent(checkpoint.messageId)}&limit=60`,{signal:controller.signal});if(!response.ok)throw new Error('The original chat card is unavailable; its immutable checkpoint remains inspectable.');const page=await response.json();if(epoch!==historyEpoch.current||useAssistantStore.getState().conversation?.id!==checkpoint.conversationId)return;setFrozen(page.messages);setHasOlder(page.hasOlder);setHasNewer(page.hasNewer);setDetached(true);setHistoryError('');requestAnimationFrame(()=>requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('langvision:focus-memory-message',{detail:{messageId:checkpoint.messageId}}))));}
+    catch(error){if(!controller.signal.aborted)setHistoryError(error instanceof Error?error.message:String(error));}finally{if(historyAbort.current===controller)historyAbort.current=null;if(epoch===historyEpoch.current)historyBusy.current=false;}
+  }
   useEffect(() => {
     const focus = event => {
       const id = event.detail?.messageId;
@@ -452,10 +467,13 @@ export function AssistantPanel({
       <div className="assistant-context-strip" data-testid="assistant-context-strip">
         <span>{workspaceId}</span><span>{visibleSurface}</span>{context.activeRun ? <span>run attached</span> : null}
         <ModelUsage workspaceId={workspaceId} conversationId={conversation?.id}/>
+        <ExecutionSupervision workspaceId={workspaceId} conversationId={conversation?.id}/>
       </div>
       <ConversationChanges conversation={conversation} onHistoria={id => openHistoria(id)} onRequestRevision={addRevisionRequest}/>
       <TaskOverview plan={taskPlan} working={conversation?.state==='generating'}/>
-      <div className="assistant-messages" aria-live="polite" ref={messagesRef} data-testid="assistant-messages"
+      <div className="lv-recovery-toolbar" role="group" aria-label="Conversation view"><button type="button" aria-pressed={!checkpointView} onClick={()=>setCheckpointView(false)}>Chat</button><button type="button" aria-pressed={checkpointView} onClick={()=>setCheckpointView(true)}>Checkpoints</button></div>
+      {checkpointView&&<RecoveryCanvas workspaceId={workspaceId} conversation={conversation} items={conversationItems} Markdown={AssistantMarkdown} onHistoria={openHistoria} onLocate={locateCheckpoint}/>}
+      {!checkpointView&&<div className="assistant-messages" aria-live="polite" ref={messagesRef} data-testid="assistant-messages"
         onScroll={event=>{const el=event.currentTarget;const gap=el.scrollHeight-el.clientHeight-el.scrollTop;if(frozen){scrollFollower.current.detach();if(gap<40&&hasNewer)void loadPage('newer');}else if(gap>24){detachChat();}else{scrollFollower.current.onScroll(el);setDetached(false);}if(el.scrollTop<80)void loadPage('older');}}
         onWheel={event=>{if(event.deltaY<0){detachChat();if(event.currentTarget.scrollTop<80)void loadPage('older');}}}
         onClickCapture={event => { if ((event.target as HTMLElement).closest('summary')) detachChat(); }}>
@@ -470,9 +488,9 @@ export function AssistantPanel({
         {!conversation?.messages?.length ? <div className="assistant-empty">Describe a task, inspect your project, or ask the agent to propose an implementation plan.</div> : null}
         {frozen&&hasNewer&&<div className="lv-chat-history-status"><button type="button" onClick={()=>void loadPage('newer')}>Load newer messages</button></div>}
         </div>
-      </div>
-      {detached && <div className="lv-chat-jump"><button type="button" aria-label="Jump to latest message and follow new messages" onClick={jumpLatest}>↓ Latest</button></div>}
-      {conversation?.clarification && <ReviewApproval key={conversation.clarification.id} clarification={conversation.clarification} busy={loading} Markdown={AssistantMarkdown} onResolve={clarify} onInspect={() => openHistoria(undefined, conversation?.messages?.filter(message => message.role === 'user').at(-1)?.id)}/> }
+      </div>}
+      {!checkpointView&&detached && <div className="lv-chat-jump"><button type="button" aria-label="Jump to latest message and follow new messages" onClick={jumpLatest}>↓ Latest</button></div>}
+      {!checkpointView&&conversation?.clarification && <ReviewApproval key={conversation.clarification.id} clarification={conversation.clarification} busy={loading} Markdown={AssistantMarkdown} onResolve={clarify} onInspect={() => openHistoria(undefined, conversation?.messages?.filter(message => message.role === 'user').at(-1)?.id)}/> }
       {error ? <div className="assistant-error"><CircleAlert size={14} /> {error}</div> : null}
       <div className="lv-memory-chat-strip"><ConversationMemoryBadge workspaceId={workspaceId} conversationId={conversation?.id} onOpenMemory={() => window.dispatchEvent(new CustomEvent('langvision:open-memory'))}/></div>
       <footer>

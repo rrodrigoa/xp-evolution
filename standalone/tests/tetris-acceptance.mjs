@@ -20,8 +20,9 @@ function policy(approval){
 let run=process.env.XP_E2E_RUN;
 const workspaceId=run?(await api('runs/'+run)).workspaceId:process.env.XP_E2E_PROJECT;
 assert.ok(workspaceId,'Set XP_E2E_PROJECT and grant a disposable game folder in the UI first.');
-const grantResponse=await fetch(new URL('/api/coding-workspace',base));const grant=await grantResponse.json();
-assert.ok(grant.granted,'Activate the disposable candidate folder in Project folders before starting. Expired grants are not renewed by this test.');
+async function candidateGrant(){const status=await fetch(new URL('/api/coding-workspace?workspaceId='+encodeURIComponent(workspaceId),base)).then(response=>response.json());const choices=status.roots??(status.granted?[status]:[]);if(process.env.XP_E2E_FOLDER)return choices.find(value=>value.folderId===process.env.XP_E2E_FOLDER)??{granted:false};assert.ok(choices.length<=1,'Select the disposable folder explicitly with XP_E2E_FOLDER when this project has multiple authorized roots.');return choices[0]??{granted:false};}
+const grant=await candidateGrant();
+assert.ok(grant.granted,'Explicitly authorize the disposable candidate folder in Project folders before starting. This test never grants folders.');
 assert.equal(grant.workspaceId,workspaceId,'Grant belongs to another project');
 const candidateRoot=await fs.realpath(grant.root);
 assert.ok(candidateRoot.toLowerCase().startsWith((root+path.sep).toLowerCase()),'Scenario writes must stay in this checkout');
@@ -29,11 +30,12 @@ assert.ok(!['standalone','docs','.git'].some(part=>path.relative(root,candidateR
 if(!run)run=(await api('runs',{workspaceId,prompt:TETRIS_PROMPT,
  ...(process.env.XP_E2E_PROTECTED_COMPLETION==='1'?{protectedVerification:{suiteId:'tetris-behavior-v1',folderId:grant.folderId,operatorConsent:true}}:{})})).id;
 console.log(JSON.stringify({run,report}));
-let last='',finished=false;const deadline=Date.now()+Number(process.env.XP_E2E_TIMEOUT_MS??1800000),decisions=new Set();
+let last='',finished=false,lastProgress='',progressPoll=0;const timeoutMs=Number(process.env.XP_E2E_TIMEOUT_MS??-1);assert.ok(timeoutMs===-1||Number.isFinite(timeoutMs)&&timeoutMs>0,'Use -1 or a positive acceptance timeout');const deadline=timeoutMs===-1?Infinity:Date.now()+timeoutMs,decisions=new Set(),manualReviews=new Set();
 try{
   while(Date.now()<deadline){
     const s=await api('runs/'+run);
-    const currentGrant=await fetch(new URL('/api/coding-workspace',base)).then(response=>response.json());
+    if(s.executionId&&Date.now()-progressPoll>15000){progressPoll=Date.now();const progress=await api('runs/'+run+'/progress');const signature=JSON.stringify([progress.status,progress.windowResults,progress.successfulWrites,progress.passingTestRuns,progress.newObservations,progress.repeatedObservations,progress.emptySearches,progress.failedAttempts,progress.reviewRecommended]);if(signature!==lastProgress){lastProgress=signature;console.log(JSON.stringify({supervision:progress}));await fs.appendFile(path.join(report,run+'-progress.jsonl'),JSON.stringify({at:new Date().toISOString(),...progress})+'\n');}}
+    const currentGrant=await candidateGrant();
     assert.ok(currentGrant.granted&&currentGrant.workspaceId===workspaceId&&currentGrant.root===grant.root,'Disposable folder lease changed or was revoked during acceptance; do not continue without operator review.');
     if(process.env.XP_E2E_REQUIRE_EXACT==='1')assert.equal(s.promptHash,createHash('sha256').update(TETRIS_PROMPT).digest('hex'),'The exact scenario prompt was replaced by a follow-up.');
     const compact={state:s.state,node:s.node?.nodeId,approval:s.approval?.id,receipts:s.toolReceipts.total??s.toolReceipts.sampleSize,ui:s.commands[0]?.status,submissionObserved:s.submissionObserved};
@@ -43,8 +45,10 @@ try{
     if(s.approval&&!decisions.has(s.approval.id)){
       const {approval}=await api('runs/'+run+'/approval');
       await fs.writeFile(path.join(report,run+'-review.json'),JSON.stringify(approval,null,2));
-      if(!policy(approval))throw new Error('Review required; inspect '+run+'-review.json and decide with e2e-run.mjs.');
-      decisions.add(approval.id);await api('runs/'+run+'/decision',{clarificationId:approval.id,response:'approve'});
+      if(!policy(approval)){
+        if(process.env.XP_E2E_KEEP_REVIEW_PENDING!=='1')throw new Error('Review required; inspect '+run+'-review.json and decide with e2e-run.mjs.');
+        if(!manualReviews.has(approval.id)){manualReviews.add(approval.id);console.log(JSON.stringify({operatorReviewRequired:true,run,approvalId:approval.id,reviewFile:path.join(report,run+'-review.json')}));}
+      }else{decisions.add(approval.id);await api('runs/'+run+'/decision',{clarificationId:approval.id,response:'approve'});}
     }
     if(s.submissionObserved!==false&&!s.running&&!s.approval&&s.executionId&&s.commands.every(c=>!['queued','dispatched'].includes(c.status))){
       if(['failed','canceled','interrupted'].includes(s.state))throw new Error(s.final?.text??'Pipeline failed or interrupted');

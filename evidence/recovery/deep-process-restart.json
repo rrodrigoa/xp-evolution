@@ -1,0 +1,39 @@
+{
+  "fixture": true,
+  "notTetrisAcceptance": true,
+  "firstProcess": 61224,
+  "restartedProcess": 12260,
+  "source": {
+    "projectId": "project-3e6eb549-1330-4e5e-a88c-665806790b35",
+    "folderId": "folder-dc88a4bf-f654-4cf6-9be8-1ee10f5b457d",
+    "conversationId": "conversation-c51f77be-83ea-427d-ae37-6f05d07248fd",
+    "graphRevision": "7dfa006fa788863b218baaed60a52411c713da0e9367b7919739ec94be9115cb",
+    "runtimeRevision": "declared-fixture-runtime-v1",
+    "toolContractRevision": "2065dd18fb726258463952cbe435434e28d2bc71597778e4a80384fefa81b0e5",
+    "inferenceProvenance": "declared-fixture",
+    "executionLimits": -1
+  },
+  "checkpoint": "c3108a99d064906a0e45af4f601903a58f8f3eccad175afcf60cf49ee536b970",
+  "branch": {
+    "executionId": "message-21587791-0dad-46ce-83e4-ffd52b66aec6",
+    "conversationId": "conversation-fd98b34a-fff4-4c34-89c8-f2ef1f51e809",
+    "origin": "recovery",
+    "sourceCheckpointId": "c3108a99d064906a0e45af4f601903a58f8f3eccad175afcf60cf49ee536b970",
+    "prefixCallsAvoided": 55
+  },
+  "statsBefore": {
+    "pid": 61224,
+    "syntheticModelCalls": 56,
+    "syntheticTokens": 1400,
+    "actualModelCalls": 0,
+    "actualTokens": 0
+  },
+  "statsAfter": {
+    "pid": 12260,
+    "syntheticModelCalls": 1,
+    "syntheticTokens": 25,
+    "actualModelCalls": 0,
+    "actualTokens": 0
+  },
+  "passed": true
+}

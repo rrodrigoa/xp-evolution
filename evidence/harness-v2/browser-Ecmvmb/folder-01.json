@@ -1,0 +1,27 @@
+{
+  "caseId": "FOLDER-01",
+  "status": "passed",
+  "assertions": 34,
+  "platform": "win32",
+  "node": "v24.14.1",
+  "browser": "158.0.4370.45",
+  "at": "2026-12-01T17:42:18.115Z",
+  "sources": [
+    {
+      "file": "standalone/tests/browser-folder-acceptance.mjs",
+      "sha256": "190a67b28e0abfffb5a83c6c7feebc89a6606f39ae6ed0567f4ce124cd40ff3e"
+    },
+    {
+      "file": "standalone/server/multiRootWorkspace.js",
+      "sha256": "c36ed74db72dc404b39ca29d6e3ecbad9d289376b9bdc23cf1ab94677ab0c31b"
+    },
+    {
+      "file": "standalone/server/workspaceProjects.js",
+      "sha256": "8884fc14dbf68a7fca326a16c8c1ed5577cb03d9fe23c6d715948878543ae7d7"
+    },
+    {
+      "file": "standalone/client/src/components/assistant/ProjectRail.jsx",
+      "sha256": "06e4d85434d47b83ddb0c4440a6afb842aa8332d69620cdbac16685506058c94"
+    }
+  ]
+}

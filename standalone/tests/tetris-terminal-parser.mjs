@@ -1,2 +1,5 @@
 export function boardRows(rows){return rows.flatMap(line=>{const start=line.indexOf('│');return start>=0&&line.indexOf('│',start+1)===start+21?[line.slice(start,start+22)]:[];}).slice(0,20);}
 export function solidCells(rows){return boardRows(rows).flatMap((line,r)=>Array.from({length:10},(_,c)=>({r,c})).filter(({c})=>line.slice(1+c*2,3+c*2).includes('█')));}
+// Read the actual HUD number. Both an inline label and a centered label over
+// its value are valid layouts; absence or unrelated digits never mean zero.
+export function scoreValue(rows){for(let index=0;index<rows.length;index++){const label=/\bSCORE\b/i.exec(rows[index]);if(!label)continue;const inline=/^\s*:?\s*(\d[\d,]*)\b/.exec(rows[index].slice(label.index+label[0].length));if(inline)return Number(inline[1].replaceAll(',',''));const below=rows[index+1]?.slice(Math.max(0,label.index-3),label.index+label[0].length+6),stacked=/^\s*(\d[\d,]*)\s*$/.exec(below??'');if(stacked)return Number(stacked[1].replaceAll(',',''));}return null;}

@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 import {createMultiRootWorkspace} from './multiRootWorkspace.js';
 const project='project-11111111-1111-4111-8111-111111111111',ctx={identity:{workspaceId:project}};
 
-test('explicit session grant survives elapsed hours; timed lease still expires and scoped project switch cannot revoke another project',()=>{
+test('legacy timed requests never expire; explicit revocation still cancels access',()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'grant-duration-')),a=path.join(root,'a'),b=path.join(root,'b');fs.mkdirSync(a);fs.mkdirSync(b);fs.writeFileSync(path.join(b,'value.txt'),'Session lease');
  let now=10;const events=[],coding=createMultiRootWorkspace({clock:()=>now,ttlMs:100,onLeaseEvent:event=>events.push(event)});
  try{
@@ -10,12 +10,12 @@ test('explicit session grant survives elapsed hours; timed lease still expires a
   const timed=coding.verificationSignal({folderId:'timed'},ctx);
   coding.grant(b,true,false,project,'session',{duration:'session'});
   const session=coding.verificationSignal({folderId:'session'},ctx),read=coding.tools.find(tool=>tool.name==='workspace.read');
-  now+=2*60*60*1000;assert.equal(coding.status().roots.length,1);assert.equal(timed.aborted,true);assert.equal(session.aborted,false);
-  assert.equal(coding.status().duration,'session');assert.equal(coding.status().expiresAt,null);
+  now+=2*60*60*1000;assert.equal(coding.status().roots.length,2);assert.equal(timed.aborted,false);assert.equal(session.aborted,false);
+  assert.ok(coding.status().roots.every(root=>root.duration==='session'&&root.expiresAt===null));
   coding.revokeProject('default');assert.equal(read.execute({folderId:'session',path:'value.txt'},ctx).contents,'Session lease');
-  assert.throws(()=>coding.grant(b,true,false,project,'session',{duration:'forever'}),/one-hour or service-session/);assert.equal(session.aborted,false);
+  assert.throws(()=>coding.grant(b,true,false,project,'session',{duration:'forever'}),/Invalid folder grant mode/);assert.equal(session.aborted,false);
   assert.throws(()=>coding.grant(b,true,false,'invalid-project','session',{duration:'session'}),/Invalid project ID/);assert.equal(session.aborted,false);
-  assert.equal(events.find(event=>event.reason==='expired').duration,'1h');
+  assert.equal(events.some(event=>event.reason==='expired'),false);
   coding.revokeProject(project);assert.equal(session.aborted,true);assert.equal(coding.status().granted,false);
   assert.equal(createMultiRootWorkspace().status().granted,false,'Service-session grant must not survive a new host instance');
  }finally{coding.revoke();fs.rmSync(root,{recursive:true,force:true});}
@@ -29,7 +29,7 @@ test('asynchronous native adapters keep folder scopes separate and reject replac
   const previous=path.join(root,'original-a');assert.ok([a,previous].every(p=>path.resolve(p).startsWith(path.resolve(root)+path.sep)));
   fs.renameSync(a,previous);fs.mkdirSync(a);
   const status=coding.status();assert.equal(status.roots.length,1);assert.equal(status.recentRevocations[0].reason,'invalid-root');
-  assert.throws(()=>adapter.execute({folderId:'A'},ctx),/changed or expired/);assert.equal(calls,2);assert.equal(coding.status().roots.length,1);
+  assert.throws(()=>adapter.execute({folderId:'A'},ctx),/root changed/);assert.equal(calls,2);assert.equal(coding.status().roots.length,1);
  }finally{coding.revoke();fs.rmSync(root,{recursive:true,force:true});}
 });
 test('real workspace roots require explicit selection, isolate write rights, and revoke exact lease revisions',()=>{

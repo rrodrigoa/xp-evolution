@@ -1,4 +1,5 @@
 import { Router } from "express";
+import {requestSignal} from '../assistantDeadlines.js';
 import {conversationModelUsage} from '../assistantSpans.js';
 import { clearAssistantChat,clearWorkspaceAiHistory,clearWorkspaceJobAudit } from '../assistantHistory.js';
 import { listAssistantExecutions, getAssistantExecution, assistantExecutionTrace, assistantExecutionEvents, assistantExecutionInvocations,assistantAttemptInspection } from '../assistantExecutions.js';
@@ -57,8 +58,8 @@ function sendError(response, error) {
 
 function validateProfile(profile) {
   const connection = validateModelConnection(profile);
-  const timeoutMs = modelTimeoutMs({ ...profile, ...connection });
-  if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 7200000) throw new Error('Request timeout must be between 1 second and 2 hours.');
+  const timeoutMs = modelTimeoutMs({ ...profile, ...connection },{...process.env,LANGVISION_AGENT_EXECUTION_LIMITS:'saved'});
+  if (!Number.isInteger(timeoutMs) || timeoutMs!==-1&&(timeoutMs < 1000 || timeoutMs > 7200000)) throw new Error('Request timeout must be -1 (unlimited) or between 1 second and 2 hours.');
   if (!Number.isInteger(profile.maxConcurrency ?? 1) || (profile.maxConcurrency ?? 1) < 1 || (profile.maxConcurrency ?? 1) > 32) throw new Error('Invalid model concurrency limit.');
   const context=profile.numCtx??16384;
   const limit=connection.provider==='llamacpp'&&profile.model===INKLING_MODEL&&profile.baseUrl?.replace(/\/$/,'')===INKLING_ENDPOINT?1048576:262144;
@@ -115,6 +116,7 @@ export function createAssistantRouter({ agent, fetchImpl = fetch, serviceBaseUrl
       if(!['ai','jobs'].includes(historyType)||confirm!==historyType)throw new Error('Confirm which history to clear: ai or jobs.');
       if(historyType==='ai') {
          const result = clearWorkspaceAiHistory(String(workspaceId),isRunning);
+         await agent?.recovery?.purge(String(workspaceId),{reason:'history-cleared'});
          memory?.purgeWorkspace(String(workspaceId));
          memory?.setSettings(String(workspaceId), { enabled: false });
          return response.json(result);
@@ -199,7 +201,7 @@ export function createAssistantRouter({ agent, fetchImpl = fetch, serviceBaseUrl
           body: JSON.stringify({ baseAddress: profile.baseUrl, connection: modelConnectionForProfile(profile), model: profile.model,
             messages: [{ role: 'user', content: 'Call chronus_connection_probe with value "ok". Do not answer in prose.' }],
             tools: [{ type: 'function', function: { name: token, description: 'Read-only connection test, no product actions.', parameters: { type: 'object', properties: { value: { type: 'string', enum: ['ok'] } }, required: ['value'] } } }],
-            options: { num_predict: 512, temperature: 0, seed: 42 } }), signal: AbortSignal.timeout(profile.timeoutMs ?? 120000) }));
+            options: { num_predict: 512, temperature: 0, seed: 42 } }), signal: requestSignal(modelTimeoutMs(profile)) }));
         const calls = result.message?.toolCalls ?? result.message?.tool_calls ?? [];
         const toolCapable = calls.some(call => call.function?.name === token && (typeof call.function.arguments === 'string' ? JSON.parse(call.function.arguments) : call.function.arguments)?.value === 'ok');
         return response.json(saveAiProfile({ ...profile, capability: { connected: true, toolCapable, acceptanceReady: toolCapable, testedAt: new Date().toISOString() } }));
@@ -310,6 +312,10 @@ export function createAssistantRouter({ agent, fetchImpl = fetch, serviceBaseUrl
     response.json(conversationModelUsage(conversation.workspaceId,conversation.id));
   });
   router.get('/conversations/:conversationId/history', (request, response) => {
+    if(request.query.around!==undefined){
+      const around=request.query.around,limit=Number(request.query.limit??60);if(typeof around!=='string'||!around||around.length>200||request.query.before!==undefined||request.query.after!==undefined||!Number.isInteger(limit)||limit<1||limit>100)return response.status(400).json({error:'Use one bounded message reference and limit 1–100.'});
+      const conversation=getConversation(request.params.conversationId);if(!conversation||conversation.workspaceId!==request.query.workspaceId)return response.status(404).json({error:'Conversation was not found.'});const target=assistantDebugDatabase().prepare('SELECT sequence FROM ai_messages WHERE conversation_id=? AND message_id=?').get(conversation.id,around);if(!target)return response.status(404).json({error:'Message was not found in this conversation.'});const rows=listMessages(conversation.id,limit+1,null,Math.max(0,target.sequence-Math.floor(limit/2))),messages=rows.slice(0,limit);return response.json({messages,hasOlder:(messages[0]?.sequence??1)>1,hasNewer:rows.length>limit,before:messages[0]?.sequence??null,after:messages.at(-1)?.sequence??null});
+    }
     const before=request.query.before===undefined?null:Number(request.query.before),after=request.query.after===undefined?null:Number(request.query.after);
     const limit=Number(request.query.limit??60),cursor=before??after;
     if((before===null)===(after===null)||!Number.isSafeInteger(cursor)||cursor<1||!Number.isInteger(limit)||limit<1||limit>100)return response.status(400).json({error:'Provide one positive cursor (before or after) and limit 1–100.'});

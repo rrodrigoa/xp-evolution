@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {windowsTerminalDrivers} from '../server/windowsTerminal.js';
-import {boardRows as board,solidCells as solids} from './tetris-terminal-parser.mjs';
+import {boardRows as board,solidCells as solids,scoreValue} from './tetris-terminal-parser.mjs';
 const root=path.resolve(fileURLToPath(new URL('../..',import.meta.url)));
 assert.equal(process.platform,'win32','This test proves Windows keyboard/terminal behavior.');
 const cwd=await fs.realpath(process.argv[2]??path.join(root,'deliverables/tetris'));
@@ -56,7 +56,7 @@ try{
   for(let i=0;i<25;i++){if(gameOver(await screen()))break;child.write(' ');await delay(100);}
   await until(gameOver,'game over',4000);await capture('game-over');proof.push('game over');
   child.write('r');await until(rows=>board(rows).length===20&&solids(rows).length===4&&!gameOver(rows),'restart resets board');
-  const restarted=await capture('restarted');assert.ok(restarted.some(r=>/SCORE\s+0\b/.test(r)),'Restart score is not zero');proof.push('restart resets score/board');
+  const restarted=await capture('restarted');assert.equal(scoreValue(restarted),0,'Restart score is not zero');proof.push('restart resets score/board');
   child.write('q');const result=await Promise.race([exit,delay(4000).then(()=>{throw new Error('Quit did not exit');})]);assert.equal(result.exitCode,0);
   if(output.includes('\x1b[?25l'))assert.ok(output.lastIndexOf('\x1b[?25h')>output.lastIndexOf('\x1b[?25l'),'Hidden cursor was not restored');
   proof.push('clean quit');done=true;

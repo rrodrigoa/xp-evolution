@@ -1,0 +1,45 @@
+{
+  "passed": true,
+  "assertions": 16,
+  "phase": {
+    "mode": "teacher",
+    "revision": 2,
+    "killed": false
+  },
+  "audit": [
+    {
+      "previous": {
+        "mode": "teacher",
+        "revision": 0,
+        "killed": false
+      },
+      "next": {
+        "mode": "teacher",
+        "revision": 1,
+        "killed": true
+      },
+      "reviewer": "operator",
+      "gateRef": null,
+      "reason": "kill switch",
+      "at": "2026-11-30T23:45:38.759Z"
+    },
+    {
+      "previous": {
+        "mode": "teacher",
+        "revision": 1,
+        "killed": true
+      },
+      "next": {
+        "mode": "teacher",
+        "revision": 2,
+        "killed": false
+      },
+      "reviewer": "operator",
+      "gateRef": null,
+      "reason": "downgrade or unchanged",
+      "at": "2026-11-30T23:45:38.921Z"
+    }
+  ],
+  "modelExecuted": false,
+  "scope": "teacher default, explicit operator stop/reset, CAS and denied self-certified advancement; no M3/M4 autonomy acceptance claim"
+}

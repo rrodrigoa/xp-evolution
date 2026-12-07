@@ -5,6 +5,21 @@ import { presentFileChange, reviewReference, summarizeChanges } from '../../../.
 const shortName = path => String(path ?? '').split(/[\\/]/).at(-1);
 const prefix = kind => kind === 'add' ? '+' : kind === 'remove' ? '−' : ' ';
 
+/** Shared bounded hunk renderer for exact action previews and saved comparisons. */
+export function FileDiffHunks({diff,path,selected=null,onSelect=null}){
+ return <div className="lv-diff-hunks" role="region" aria-label={`Review changes in ${path}`}>
+  {diff.hunks.map((hunk,index)=><div className="lv-diff-hunk" key={`${index}:${hunk.oldStart}`}>
+   <div className="lv-diff-hunk-header">@@ -{hunk.oldStart},{hunk.oldCount} +{hunk.newStart},{hunk.newCount} @@</div>
+   {hunk.rows.map((line,i)=><div key={`${index}:${i}`} className={`lv-diff-line is-${line.kind}${selected?.oldLine===line.oldLine&&selected?.newLine===line.newLine?' is-selected':''}`}>
+    <span className="lv-diff-line-number">{line.oldLine??''}</span><span className="lv-diff-line-number">{line.newLine??''}</span>
+    <span className="lv-diff-sign">{prefix(line.kind)}</span><code className="lv-diff-content">{line.text||' '}</code>
+    {onSelect&&line.kind!=='context'&&<button className="lv-diff-line-comment" type="button" aria-label={`Comment on ${path}, ${line.kind==='add'?'new':'old'} line ${line.newLine??line.oldLine}`} onClick={()=>onSelect({oldLine:line.oldLine,newLine:line.newLine})}><MessageSquareText size={12}/></button>}
+   </div>)}
+  </div>)}
+  {(diff.truncated||diff.coarse)&&<p className="lv-file-change-caption">{diff.truncated?'The inline view is truncated.':'Large changes are displayed as replacement blocks.'} Historia retains the authoritative prepared action.</p>}
+ </div>;
+}
+
 export function FileChangeCard({ call, compact = false, onHistoria, onRequestRevision, onApprovalFeedback, defaultOpen = false }) {
   const change = useMemo(() => presentFileChange(call), [call]);
   const [selected, setSelected] = useState(null);
@@ -32,17 +47,7 @@ export function FileChangeCard({ call, compact = false, onHistoria, onRequestRev
       <div className="lv-file-change-body">
         <p className="lv-file-change-caption">{change.status === 'proposed' ? 'Proposed edit · no file change has been authorized' : change.status === 'applied' ? 'Applied edit · snapshot of the approved operation, not a live Git diff' : `${change.status} operation · persisted tool status`}. {change.revision}.</p>
         {change.error && <p className="lv-file-change-error" role="alert">{change.error}</p>}
-        {diff.available ? diff.hunks.length ? <div className="lv-diff-hunks" role="region" aria-label={`Review changes in ${change.path}`}>
-          {diff.hunks.map((hunk, index) => <div className="lv-diff-hunk" key={`${index}:${hunk.oldStart}`}>
-            <div className="lv-diff-hunk-header">@@ -{hunk.oldStart},{hunk.oldCount} +{hunk.newStart},{hunk.newCount} @@</div>
-            {hunk.rows.map((line, i) => <div key={`${index}:${i}`} className={`lv-diff-line is-${line.kind}${selected?.oldLine === line.oldLine && selected?.newLine === line.newLine ? ' is-selected' : ''}`}>
-              <span className="lv-diff-line-number">{line.oldLine ?? ''}</span><span className="lv-diff-line-number">{line.newLine ?? ''}</span>
-              <span className="lv-diff-sign">{prefix(line.kind)}</span><code className="lv-diff-content">{line.text || ' '}</code>
-              {canComment && line.kind !== 'context' && <button className="lv-diff-line-comment" type="button" aria-label={`Comment on ${change.path}, ${line.kind === 'add' ? 'new' : 'old'} line ${line.newLine ?? line.oldLine}`} onClick={() => setSelected({oldLine: line.oldLine, newLine: line.newLine})}><MessageSquareText size={12}/></button>}
-            </div>)}
-          </div>)}
-          {(diff.truncated || diff.coarse) && <p className="lv-file-change-caption">{diff.truncated ? 'The inline view is truncated.' : 'Large changes are displayed as replacement blocks.'} Historia retains the authoritative prepared action.</p>}
-        </div> : <p className="lv-file-change-caption">{diff.newlineChanged ? 'The file’s final newline changed.' : diff.crlfChanged ? 'Only line-ending encoding changed.' : 'The saved before and after snapshots contain no line changes.'}</p>
+        {diff.available ? diff.hunks.length ? <FileDiffHunks diff={diff} path={change.path} selected={selected} onSelect={canComment?setSelected:null}/> : <p className="lv-file-change-caption">{diff.newlineChanged ? 'The file’s final newline changed.' : diff.crlfChanged ? 'Only line-ending encoding changed.' : 'The saved before and after snapshots contain no line changes.'}</p>
           : change.partialHunks?.length ? <div className="lv-file-patch-hunks"><p>This patch saved replacement fragments without absolute line locations. Select Historia to inspect the exact operation.</p>{change.partialHunks.map((h, i) => <details key={i}><summary>Replacement fragment {i + 1}</summary><pre className="lv-diff-removed-block">{h.find}</pre><pre className="lv-diff-added-block">{h.replace}</pre></details>)}</div>
             : <p className="lv-file-change-caption">{diff.reason} {change.operation === 'rename' && change.destination ? `Destination: ${change.destination}.` : ''}</p>}
         <div className="lv-file-change-footer">

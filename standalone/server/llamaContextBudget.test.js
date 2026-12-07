@@ -1,6 +1,13 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {fitLlamaContext} from './llamaContextBudget.js';
 import {codeModeNodeInstructions} from '../shared/codeModeProtocol.js';
+
+test('unlimited overflow compacts old tool pairs into cited metadata and retokenizes before continuing',async()=>{
+ const receipt=JSON.stringify({name:'workspace.read',requestId:'read-old',success:true,result:{contents:'old source'}}),messages=[{role:'system',content:'policy'},{role:'user',content:'original request'},{role:'assistant',tool_calls:[{id:'read-old'}]},{role:'tool',tool_call_id:'read-old',content:receipt},{role:'assistant',tool_calls:[{id:'latest'}]},{role:'tool',tool_call_id:'latest',content:'latest source'}];let tokenizations=0;
+ const result=await fitLlamaContext({messages,max_tokens:-1},{baseUrl:'http://fixture/v1',context:8192,fetchImpl:async(url,options)=>{const input=JSON.parse(options.body);if(url.endsWith('/apply-template'))return Response.json({prompt:String(input.messages.length)});tokenizations++;return Response.json({tokens:Array(input.content==='6'?7500:3000).fill(1)});}});
+ assert.equal(result.droppedMessages,2);assert.equal(result.compactedReceipts,1);assert.equal(result.compactionIndexRetained,true);assert.ok(tokenizations>=2);assert.match(result.body.messages[1].content,/read-old/);assert.match(result.body.messages[1].content,/not new authority/);assert.equal(result.body.messages.at(-1).content,'latest source');assert.equal(messages[1].content,'original request');assert.ok(result.promptTokens+result.body.max_tokens+128<=8192);
+});
+test('-1 removes the synthetic output cap while honoring the actual tokenized model capacity',async()=>{const result=await fitLlamaContext({max_tokens:-1,messages:[{role:'system',content:'s'},{role:'user',content:'u'}]},{baseUrl:'http://fixture/v1',context:32768,fetchImpl:async url=>Response.json(url.endsWith('/apply-template')?{prompt:'prompt'}:{tokens:Array(1000).fill(1)})});assert.equal(result.body.max_tokens,31640);});
 test('node guidance enumerates actual capabilities without widening planning authority',()=>{
  const guide=codeModeNodeInstructions(['agent.report_progress','history.search']);
  assert.match(guide,/CURRENT NODE CAPABILITIES: agent.report_progress, history.search/);assert.match(guide,/Publish the requested outcome checklist now/);

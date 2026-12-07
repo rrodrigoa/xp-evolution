@@ -1,0 +1,194 @@
+{
+  "operatorAssisted": true,
+  "autonomousAcceptance": false,
+  "sourceRunId": "acceptance-7fd1008f-8646-44ed-a4c1-1a4b39f11968",
+  "sourceExecutionId": "message-ac305675-979c-40cf-9fab-6d1a9d3aeda2",
+  "sourceCheckpoint": "d5c8dadafd15ba3cb28aa9cb557af198f82b2b0c750e129bb87e63262710593e",
+  "preservedCandidate": "D:\\Source\\Git\\xp-evolution\\.integration\\recovery-live-20261130\\assisted-candidate",
+  "files": [
+    {
+      "path": "tetris/board.py",
+      "sha256": "21c8a5194176fdcdc185a6db353c796526643abd7686d2296a22d5150b9cced3",
+      "bytes": 110
+    },
+    {
+      "path": "tetris/cli.py",
+      "sha256": "d4fdeb979aae5043859c3c88a7936ca57a71a0b2f11837f28beb09e1cbf9b0b0",
+      "bytes": 6190
+    },
+    {
+      "path": "tetris/game.py",
+      "sha256": "aaf67d48328c28d5b0c3536bfd2d816b2e1bfdc25d25c0ace076783c2d83a08d",
+      "bytes": 11065
+    },
+    {
+      "path": "tetris/pieces.py",
+      "sha256": "abcca723a601c5e0c427040effc37308b7871057ea45865f40c40463ccd818ab",
+      "bytes": 139
+    },
+    {
+      "path": "tetris/render.py",
+      "sha256": "2ca33a677f751ef64e445551bf65060b01a0b3bc0c2149f39198a9ca6514fc09",
+      "bytes": 6636
+    },
+    {
+      "path": "tetris/__init__.py",
+      "sha256": "46d674065a867323bedb61bcbd3222602c5576bfc34adce3002ac5f0831792a0",
+      "bytes": 207
+    },
+    {
+      "path": "tetris/__main__.py",
+      "sha256": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+      "bytes": 48
+    }
+  ],
+  "independentReport": "candidate-oracle-1796139878927.json",
+  "independentCases": 40,
+  "independentPassed": 40,
+  "hostAssertions": 529,
+  "nativeTerminalPassed": true,
+  "createdAt": "2026-12-01T16:35:42.02Z",
+  "restorePlan": {
+    "checkpointId": "d5c8dadafd15ba3cb28aa9cb557af198f82b2b0c750e129bb87e63262710593e",
+    "mode": "restore",
+    "files": [
+      {
+        "folderId": "folder-ed3b2048-31ec-4ef5-bb8a-7ad85e1289b0",
+        "path": "tetris/__init__.py",
+        "kind": "modified",
+        "before": "584467ddcf31c96cff7cbcd700637bc186ae4dab01c973c21ce9e3e5b8014681",
+        "after": "46d674065a867323bedb61bcbd3222602c5576bfc34adce3002ac5f0831792a0",
+        "beforeMode": 438,
+        "afterMode": 438
+      },
+      {
+        "folderId": "folder-ed3b2048-31ec-4ef5-bb8a-7ad85e1289b0",
+        "path": "tetris/__main__.py",
+        "kind": "added",
+        "before": null,
+        "after": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+        "beforeMode": null,
+        "afterMode": 438
+      },
+      {
+        "folderId": "folder-ed3b2048-31ec-4ef5-bb8a-7ad85e1289b0",
+        "path": "tetris/board.py",
+        "kind": "added",
+        "before": null,
+        "after": "21c8a5194176fdcdc185a6db353c796526643abd7686d2296a22d5150b9cced3",
+        "beforeMode": null,
+        "afterMode": 438
+      },
+      {
+        "folderId": "folder-ed3b2048-31ec-4ef5-bb8a-7ad85e1289b0",
+        "path": "tetris/cli.py",
+        "kind": "modified",
+        "before": "38bde260305b14350af07033786f7b47ae6508adf8f2866de5994aec5a220e5b",
+        "after": "d4fdeb979aae5043859c3c88a7936ca57a71a0b2f11837f28beb09e1cbf9b0b0",
+        "beforeMode": 438,
+        "afterMode": 438
+      },
+      {
+        "folderId": "folder-ed3b2048-31ec-4ef5-bb8a-7ad85e1289b0",
+        "path": "tetris/game.py",
+        "kind": "modified",
+        "before": "11018c0023bd36aa6064212d68e46a92c65d18333bffc350007b7542288b7d84",
+        "after": "aaf67d48328c28d5b0c3536bfd2d816b2e1bfdc25d25c0ace076783c2d83a08d",
+        "beforeMode": 438,
+        "afterMode": 438
+      },
+      {
+        "folderId": "folder-ed3b2048-31ec-4ef5-bb8a-7ad85e1289b0",
+        "path": "tetris/pieces.py",
+        "kind": "added",
+        "before": null,
+        "after": "abcca723a601c5e0c427040effc37308b7871057ea45865f40c40463ccd818ab",
+        "beforeMode": null,
+        "afterMode": 438
+      },
+      {
+        "folderId": "folder-ed3b2048-31ec-4ef5-bb8a-7ad85e1289b0",
+        "path": "tetris/render.py",
+        "kind": "modified",
+        "before": "a9242ee1e0b796423f6fce24ef767e78835c9726cd644c6e404f4852fede63ce",
+        "after": "2ca33a677f751ef64e445551bf65060b01a0b3bc0c2149f39198a9ca6514fc09",
+        "beforeMode": 438,
+        "afterMode": 438
+      }
+    ],
+    "changedRevisions": [],
+    "blockers": [],
+    "staleEvidence": [],
+    "completedMutationIds": [
+      "vWvQqAvRPFHR6XPsQjgK9KJXtiGACqul-c01",
+      "vWvQqAvRPFHR6XPsQjgK9KJXtiGACqul",
+      "rI7i4UzLVJmaKuO9r8xZtnYkHcrNHUzB-c01",
+      "rI7i4UzLVJmaKuO9r8xZtnYkHcrNHUzB",
+      "ew6wOQrhBcsyjImrjLzXi7GeQNU2xRJG-c01",
+      "ew6wOQrhBcsyjImrjLzXi7GeQNU2xRJG",
+      "eTKWDDXQKLnXtyjKx817B1mNjqYWoO8S-c01",
+      "eTKWDDXQKLnXtyjKx817B1mNjqYWoO8S",
+      "ZXJuOAKLJu6rEvf5VYl6mvCrETHo3JcP-c01",
+      "ZXJuOAKLJu6rEvf5VYl6mvCrETHo3JcP",
+      "VDuPAYoCpjzpgAKOQqDVJRf7xT33X4ND-c01",
+      "VDuPAYoCpjzpgAKOQqDVJRf7xT33X4ND",
+      "LwFJsF3yYlvpgJfeu3LugZHZQW1opY4Z-c01",
+      "LwFJsF3yYlvpgJfeu3LugZHZQW1opY4Z",
+      "HZgu3CykFI2AsrQDqHjRw7mJGZswzQQM-c01",
+      "HZgu3CykFI2AsrQDqHjRw7mJGZswzQQM",
+      "a23VkZTKWBhXeRmZl1TwEEjmi1S81SUj-c01",
+      "a23VkZTKWBhXeRmZl1TwEEjmi1S81SUj",
+      "TfMJoMD0Xp1ZcqNJ86yLCzGka1xAxZbp",
+      "TfMJoMD0Xp1ZcqNJ86yLCzGka1xAxZbp-c01"
+    ],
+    "revalidateApprovals": true,
+    "newSessions": true,
+    "canProceed": true,
+    "authorizationFingerprint": "addd98d2ae4e87e45a0ba8b2907aaa05945a4d623325cfcf5f65e9400354224e",
+    "workspaceMode": "approved-in-place",
+    "effectReviews": [],
+    "restoreMode": "in-place",
+    "restoreFiles": [
+      {
+        "folderId": "folder-ed3b2048-31ec-4ef5-bb8a-7ad85e1289b0",
+        "files": [
+          {
+            "path": "tetris/__init__.py",
+            "sha256": "584467ddcf31c96cff7cbcd700637bc186ae4dab01c973c21ce9e3e5b8014681",
+            "bytes": 276
+          },
+          {
+            "path": "tetris/cli.py",
+            "sha256": "38bde260305b14350af07033786f7b47ae6508adf8f2866de5994aec5a220e5b",
+            "bytes": 6260
+          },
+          {
+            "path": "tetris/game.py",
+            "sha256": "11018c0023bd36aa6064212d68e46a92c65d18333bffc350007b7542288b7d84",
+            "bytes": 11765
+          },
+          {
+            "path": "tetris/render.py",
+            "sha256": "a9242ee1e0b796423f6fce24ef767e78835c9726cd644c6e404f4852fede63ce",
+            "bytes": 6529
+          }
+        ]
+      }
+    ],
+    "workspaceId": "project-ed147eb8-e060-41f9-97f4-668762f1e6be",
+    "executionId": "message-ac305675-979c-40cf-9fab-6d1a9d3aeda2",
+    "planDigest": "de8d01dceffbf3d9f0ca1eda49893de37700516e22a4827b2d81cda6ce4bb52c"
+  },
+  "restoration": {
+    "restorationId": "d0e3eb0e-64c4-4371-bea5-fc1dee9f27d7",
+    "sourceCheckpointId": "d5c8dadafd15ba3cb28aa9cb557af198f82b2b0c750e129bb87e63262710593e",
+    "mode": "in-place",
+    "originalWorkspaceChanged": true,
+    "verified": true,
+    "filesChanged": 7,
+    "authorityRestored": false
+  },
+  "nativeTerminalReport": ".integration/tetris-acceptance/terminal-assisted-candidate-1796144705999",
+  "nativeTerminalChecks": 10,
+  "harnessCorrection": "Score parser accepts an actual stacked SCORE label/value; absent and nonzero values remain failures."
+}

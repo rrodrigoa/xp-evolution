@@ -1,0 +1,64 @@
+{
+  "caseId": "CHAT-01",
+  "passed": true,
+  "assertions": 47,
+  "browser": "158.0.4370.45",
+  "widths": [
+    {
+      "viewport": 1024,
+      "bodyWidth": 1024,
+      "panelWidth": 698.5625,
+      "right": 993.28125,
+      "left": 294.71875,
+      "code": {
+        "width": 558,
+        "scrollWidth": 7263
+      }
+    },
+    {
+      "viewport": 1440,
+      "bodyWidth": 1440,
+      "panelWidth": 837.625,
+      "right": 1144.8125,
+      "left": 307.1875,
+      "code": {
+        "width": 695,
+        "scrollWidth": 7263
+      }
+    },
+    {
+      "viewport": 1920,
+      "bodyWidth": 1920,
+      "panelWidth": 1312,
+      "right": 1622,
+      "left": 310,
+      "code": {
+        "width": 1169,
+        "scrollWidth": 7263
+      }
+    },
+    {
+      "viewport": 2560,
+      "bodyWidth": 2560,
+      "panelWidth": 1952,
+      "right": 2262,
+      "left": 310,
+      "code": {
+        "width": 1809,
+        "scrollWidth": 7263
+      }
+    }
+  ],
+  "dataFixture": {
+    "messages": 530,
+    "modelExecuted": false,
+    "toolReceipts": 0
+  },
+  "historySmoke": "two-way real endpoint, bounded DOM, deduplication, retained plain-message anchor, jump-latest, stale fetch cancellation and actual saved-graph SSE publication; grouped-tool anchor and byte-limit matrix remain separate",
+  "sourceHashes": {
+    "standalone/client/src/components/assistant/AssistantPanel.tsx": "d95bed5e2644a132faeae09b4712269231f087762ad0144f17f143598cb2cbd9",
+    "standalone/client/src/xpEvolution.css": "e883640173e081582458f7e8ba31712160e18d7544b2608a06b10e3a7d2b4df7",
+    "standalone/shared/chatPresentation.js": "9644630cd048fbfbb6691b0a48d6b7671c714470a3b6f0c4297f6db7f76df84b"
+  },
+  "at": "2026-12-01T17:42:31.596Z"
+}

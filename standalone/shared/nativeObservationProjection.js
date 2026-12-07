@@ -1,5 +1,6 @@
 // Model context only. Original receipts and their source bytes remain in Historia.
 export function projectObservation(receipt,byteLimit=12288){
+ if(byteLimit===-1)return receipt;
  const serialized=JSON.stringify(receipt),bytes=new TextEncoder().encode(serialized).length;
  if(bytes<=byteLimit)return receipt;
  const compact={...Object.fromEntries(['name','requestId','toolCallId','success','errorCode','partial'].filter(key=>receipt[key]!==undefined).map(key=>[key,receipt[key]])),

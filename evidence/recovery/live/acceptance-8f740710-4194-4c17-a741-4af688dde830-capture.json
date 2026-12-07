@@ -1,0 +1,11 @@
+{
+  "runId": "acceptance-8f740710-4194-4c17-a741-4af688dde830",
+  "executionId": "message-93a642f1-4e7d-4e4c-bd1d-19aba6712859",
+  "conversationId": "conversation-8a25cb9c-01ec-43fb-ae4a-daf331d8d175",
+  "promptHash": "0582865085c003cde080d7169dbcc6105355a1078dda5870ec43393eed3f561b",
+  "actualProductionRecords": true,
+  "modelTransportFixture": false,
+  "observerOnly": true,
+  "uiCommandSessionEligible": false,
+  "capturedAt": "2026-12-01T17:46:08.607Z"
+}

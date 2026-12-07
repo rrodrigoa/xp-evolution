@@ -14,6 +14,7 @@ test('status uses recorded result and never invents completion',()=>{
 test('reasoning is bounded and split by actual returned lines',()=>{
  assert.deepEqual(thinkingLines('1\n2').map(x=>x.text),['1','2']);
  assert.equal(thinkingLines('z\n'.repeat(200)).length,81);
+ assert.equal(thinkingLines('x'.repeat(900))[0].text.length,900,'A long returned line must not be silently cut at 500 characters');
 });
 test('git sequence joins only actual operations',()=>assert.deepEqual(groupGitFlow([{name:'git.status'},{name:'git.log'}]).map(x=>x.continuation),[true,false]));
 

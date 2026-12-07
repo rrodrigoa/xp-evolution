@@ -1,5 +1,15 @@
 # Remaining gaps — release acceptance incomplete
 
+Recovery acceptance remains incomplete. See
+[RECOVERY_ACCEPTANCE_MATRIX.md](docs/RECOVERY_ACCEPTANCE_MATRIX.md) for current native capture,
+fork and durable-consent evidence and the remaining ordered recovery matrix.
+The current original-prompt recovery branch uses the operator-requested `-1`
+execution policy. A captured omitted-source defect was fixed and verified with
+the actual llama.cpp tokenizer without generation. The resumed game execution
+has not yet earned independent acceptance. A separately assisted game passed
+40 cases, 529 host assertions and ten native terminal checks; it remains distinct
+from autonomous and clean-first-pass acceptance.
+
 The application builds and runs, and the recorded checks pass. It is **not being
 declared production-ready or fully accepted against every V10 release gate**.
 

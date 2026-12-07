@@ -1,0 +1,23 @@
+{
+  "caseIds": [
+    "CODE-01",
+    "CODE-02"
+  ],
+  "passed": true,
+  "assertions": 18,
+  "fixture": {
+    "workspaceId": "project-47c72e3e-7255-4388-b1c1-0b138d135a36",
+    "conversationId": "conversation-29e9bc09-9013-466b-bb27-99d21dde220a",
+    "executionId": "message-b1924ad7-a635-4711-8366-bc3213acf09e",
+    "requestId": "code-mode-ui-parent",
+    "sourceHash": "832d81d425d585178f7a115720802bc5a9257648e9a0cffdb44f879e423b3a30",
+    "declared": 12,
+    "executed": 11,
+    "unused": 1,
+    "successes": 10,
+    "failures": 1,
+    "modelExecuted": false
+  },
+  "browser": "158.0.4370.45",
+  "at": "2026-12-01T10:23:51.502Z"
+}

@@ -9,11 +9,12 @@ export function invokeGraphModel({ fetchImpl, serviceBaseUrl, workflow, nodeId, 
   const effective = compatible ? body : { ...body, options: boundedOllamaOptions(body.baseAddress, body.options) };
   const request = { ...effective, expectedDigest: profile?.expectedDigest, ...(compatible ? { connection: modelConnectionForProfile(profile) } : {}) };
   const timeoutMs = modelTimeoutMs(profile);
-  const deadline = AbortSignal.timeout(timeoutMs);
+  const deadline = timeoutMs===-1?null:AbortSignal.timeout(timeoutMs);
+  const requestSignal=deadline?(signal?AbortSignal.any([signal,deadline]):deadline):(signal??new AbortController().signal);
   return traceModelRequest(effective, () => fetchImpl(new URL('/api/ai/chat', serviceBaseUrl), {
-    method: 'POST', body: JSON.stringify(request), signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
+    method: 'POST', body: JSON.stringify(request), signal:requestSignal,
   }).catch(error => {
-    if (deadline.aborted && !signal?.aborted) throw Object.assign(new Error(`Model '${profile?.model ?? body.model}' exceeded its ${timeoutMs / 1000}s request timeout.`, { cause: error }), { primitiveProviderFailure: true });
+    if (deadline?.aborted && !signal?.aborted) throw Object.assign(new Error(`Model '${profile?.model ?? body.model}' exceeded its ${timeoutMs / 1000}s request timeout.`, { cause: error }), { primitiveProviderFailure: true });
     throw error;
   }), { ...traceMetadata, timeoutMs });
 }

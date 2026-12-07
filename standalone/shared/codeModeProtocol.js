@@ -65,7 +65,9 @@ export function searchCodeModeTools(names, resolve, query, limit = 8) {
     schema:tool.nativeSchema ?? tool.schema ?? {type:'object',additionalProperties:true},...(tool.connectionId?{}:{skillId:`builtin.${tool.name}`})})), count:matches.length, truncated:matches.length>=limit};
 }
 export function describeCodeModeTool(names, resolve, name) {
-  if (!names.includes(name)) throw Object.assign(new Error('This tool is not in the pinned node capability set.'),{code:'CODE_TOOL_DENIED'});
+  // These two native schemas are already exposed to a caller executing Code
+  // Mode. Describing their metadata grants no inner dispatch capability.
+  if (!names.includes(name)&&!CODE_MODE_TOOL_NAMES.includes(name)) throw Object.assign(new Error('This tool is not in the pinned node capability set.'),{code:'CODE_TOOL_DENIED'});
   const tool=resolve(name);
   if (!tool) throw new Error('The selected tool is not registered.');
   return {name:tool.name,description:tool.description,risk:tool.risk,schema:tool.nativeSchema ?? tool.schema,version:tool.version};

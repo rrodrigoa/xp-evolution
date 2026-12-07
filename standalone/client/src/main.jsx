@@ -128,7 +128,7 @@ function CodingWorkspace() {
   const [grant, setGrant] = useState(null), [error, setError] = useState('');
   const [tools, setTools] = useState([]);
   useEffect(() => {
-    read('/api/coding-workspace').then(setGrant).catch(error => setError(error.message));
+    read('/api/coding-workspace?workspaceId=default').then(setGrant).catch(error => setError(error.message));
     read('/api/coding-workspace/tools').then(setTools).catch(error => setError(error.message));
   }, []);
   async function change(revoke) {
@@ -182,10 +182,6 @@ function App() {
     if (id === workspaceId) return;
     // Revoke only the project this page is leaving. A different tab may own
     // the active project; leaving General workspace must not revoke its leases.
-    try {
-      const response = await fetch('/api/projects/active/revoke', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({workspaceId}) });
-      if (!response.ok && response.status !== 404){const detail=await response.json().catch(()=>null);throw new Error('Could not revoke the previous coding folder.'+(detail?.error?' '+detail.error:''));}
-    } catch (error) { setProjectError(error.message); return; }
     localStorage.setItem('langvision-active-project', id);
     setWorkspaceId(id); setInspection(null); setHistoryTarget(null); setProjectError('');
   }

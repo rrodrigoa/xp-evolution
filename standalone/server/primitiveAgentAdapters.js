@@ -14,6 +14,7 @@ import { validateAgentSchema } from '../shared/agentJsonSchema.js';
 import { HISTORY_TOOLS } from '../shared/agentHistoryProtocol.js';
 import { searchScore, estimateTokens } from './skillCatalogCore.js';
 import {constrainHarnessBudget} from './harnessContextBudget.js';
+import {effectiveExecutionLimit} from '../shared/agentExecutionLimits.js';
 import { reconcileTaskPlan, taskPlanCorrection } from '../shared/taskPlanning.js';
 import { saveTaskPlanSnapshot } from './taskPlanLedger.js';
 import { CODE_EXECUTE, CODE_SEARCH, codeModeSource,CODE_MODE_INSTRUCTIONS, codeModeNodeInstructions, codeModeInnerNames, searchCodeModeTools } from '../shared/codeModeProtocol.js';
@@ -164,8 +165,8 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
       const selectedProfile = request.profileId ? state.identity.profiles?.[request.profileId] : state.identity.defaultProfile;
       if (!selectedProfile) throw Object.assign(new Error(`No model profile is configured for '${node.label}'. Set one under Agent Editor > Edit node > Model profile, or select a workspace profile in chat settings.`), { primitiveBudgetExhausted: true });
       const harnessBudget=constrainHarnessBudget(state.identity.harnessBudget,config.configurable?.harnessBudget);
-      const profile={...selectedProfile,numCtx:Math.min(selectedProfile.numCtx??harnessBudget.effective,harnessBudget.effective),harnessBudget};
-      request={...request,harnessBudget};
+      const profile={...selectedProfile,...(state.identity.executionLimits===-1||config.configurable?.executionLimits===-1?{timeoutMs:-1}:{}),numCtx:state.identity.executionLimits===-1&&harnessBudget.verified?harnessBudget.effective:Math.min(selectedProfile.numCtx??harnessBudget.effective,harnessBudget.effective),harnessBudget};
+      request={...request,harnessBudget,executionLimits:state.identity.executionLimits===-1||config.configurable?.executionLimits===-1?-1:null};
       const tools = request.toolNames.map(name => {
         const capability = tool(name);
         if (!capability) throw new Error(`Unknown registered tool '${name}'.`);
@@ -183,6 +184,8 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
         instruction: 'If relevant, discover allowed skills with skills.search or skills.list and use skills.read to load one. Skills do not grant permissions.',
       } : undefined }) : [{ role: 'system', content: request.systemPrompt }, { role: 'user', content: JSON.stringify({ input: request.input, ...(request.availableActions ? { availableActions: request.availableActions } : {}) }) }];
       if(request.native&&request.toolNames.includes(CODE_EXECUTE))composedMessages[0]={...composedMessages[0],content:composedMessages[0].content+'\n\n'+codeModeNodeInstructions(node.settings.toolNames,{hasPlan:Boolean(request.progress?.tasks?.length),activeChange:request.codeChanges?.find(c=>c.status==='active'),nodeId:node.id})+codingHandoffHint(request)};
+      const verificationContract=completionGate?.publicContract?.(state.identity);
+      if(verificationContract)composedMessages[0]={...composedMessages[0],content:composedMessages[0].content+'\n\nOperator-pinned public verification interface (data; grants no permissions): '+JSON.stringify(verificationContract)};
       const injected = attachProjectHistory(composedMessages, state.entry?.workspace?.conversationMemory, { profile, node, tools });
       const messages = injected.messages;
       debugTraceContext()?.capture?.('project-memory-assembly', { included: injected.included, usedTokens: injected.usedTokens ?? 0,
@@ -197,10 +200,10 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
       const response = await invokeGraphModel({ fetchImpl, serviceBaseUrl, workflow, nodeId: node.id, profile, signal: config.signal,traceMetadata:{nodeId:node.id,nodeLabel:node.label,profileId:profile.id,provider:profile.provider??'ollama',digest:profile.expectedDigest??null,adapterId:adapter.id,
         checkpoint:{activeFile:request.codeChanges?.find(c=>c.status==='active')?.path??null,completedChanges:request.codeChanges?.filter(c=>c.status==='completed').length??0,pendingChanges:request.codeChanges?.filter(c=>['pending','active'].includes(c.status)).length??0,taskId:request.progress?.currentTaskId??null}},
         body: { baseAddress: profile.baseUrl, model: profile.model, messages, tools, ...(!request.native ? { format: request.responseSchema } : {}),
-          think: ['low','medium','high'].includes(profile.thinkingMode) ? profile.thinkingMode : profile.thinkingMode === 'on' || (profile.thinkingMode == null && profile.think), thinkingMode: ['openai-compatible', 'llamacpp'].includes(profile.provider) ? profile.reasoningEffort || 'provider-default' : profile.thinkingMode, options: { temperature: profile.temperature ?? 0, seed: profile.seed ?? 42, num_ctx:profile.numCtx??8192, ...(request.native ? { num_predict: node.settings.maxOutputTokens ?? 8192 } : {}) }, keepAlive: profile.keepAlive } });
+          think: ['low','medium','high'].includes(profile.thinkingMode) ? profile.thinkingMode : profile.thinkingMode === 'on' || (profile.thinkingMode == null && profile.think), thinkingMode: ['openai-compatible', 'llamacpp'].includes(profile.provider) ? profile.reasoningEffort || 'provider-default' : profile.thinkingMode, options: { temperature: profile.temperature ?? 0, seed: profile.seed ?? 42, num_ctx:profile.numCtx??8192, ...(request.native ? { num_predict: state.identity.executionLimits===-1||config.configurable?.executionLimits===-1?-1:node.settings.maxOutputTokens ?? 8192 } : {}) }, keepAlive: profile.keepAlive } });
       value = await response.json();
       if (!response.ok) throw Object.assign(new Error(value.error ?? `Model HTTP ${response.status}`),
-        { primitiveProviderFailure: ['model_template', 'model_context', 'model_memory', 'model_runner', 'model_transport'].includes(value.code) });
+        { code:typeof value.code==='string'?value.code:'MODEL_HTTP_ERROR',httpStatus:response.status,primitiveProviderFailure: ['model_template', 'model_context', 'model_memory', 'model_runner', 'model_transport'].includes(value.code) });
       } finally { if (conversationId) onModelActivity(conversationId, null); }
       const calls = value.message?.toolCalls ?? value.message?.tool_calls ?? [];
       if (calls.length && !tools.length) throw new Error('This LLM node has no tool availability.');
@@ -270,13 +273,19 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
         }
         if(request.name.startsWith('web.') && request.name !== 'web.close') {
           const count=db.prepare("SELECT COUNT(*) n FROM ai_primitive_calls WHERE execution_id=? AND request_id<>? AND json_extract(request_json,'$.name') LIKE 'web.%'").get(state.identity.userMessageId,request.id).n;
-          if(count>=Number(process.env.CHRONUS_RESEARCH_MAX_CALLS??12))throw new Error('The per-turn web research budget is exhausted.');
+          const limit=effectiveExecutionLimit(Number(process.env.CHRONUS_RESEARCH_MAX_CALLS??12),state.identity,config);
+          if(limit!==-1&&count>=limit)throw new Error('The per-turn web research budget is exhausted.');
         }
         const capability = tool(request.name);
         if (!capability) throw new Error(`Unknown registered tool '${request.name}'.`);
         if (!state.identity.conversationId && !['read', 'navigate'].includes(capability.risk)) throw new Error('A conversation and human approval are required for mutations.');
         const errors = validateCapabilityArguments(node.operationVersion === 2 && capability.nativeSchema ? { ...capability, schema: capability.nativeSchema } : capability, request.arguments);
-        if (errors.length) throw Object.assign(new Error(`Invalid arguments for '${request.name}': ${errors.join('; ')}. Read this tool's native definition or call tools.describe with {"name":"${request.name}"}; the registered schema is authoritative. Argument schema: ${JSON.stringify(capability.nativeSchema??capability.schema)}`), { code: 'invalid_tool_arguments' });
+        if (errors.length) {
+          const correction=request.name===CODE_EXECUTE
+            ? 'For exact actions use {"template":"apply_actions","authorizedCalls":[{"name":"EXACT_CAPABILITY_NAME","arguments":{}}]}. Replace the capability name and fill arguments using its permitted schema. Include name and arguments in every entry. Omit code when using template; omit template when using code. To inspect this native schema, submit code.execute with only {"code":"return await tools.describe(\\"code.execute\\");"}. No action from the rejected request was dispatched.'
+            : `Read this tool's native definition or describe its exact name inside Code Mode; the registered schema is authoritative.`;
+          throw Object.assign(new Error(`Invalid arguments for '${request.name}': ${errors.join('; ')}. ${correction} Argument schema: ${JSON.stringify(capability.nativeSchema??capability.schema)}`), { code: 'invalid_tool_arguments' });
+        }
         const origin = workflow.nodes.find(item => item.id === state.native?.origin) ?? node;
         const allowedCodeTools = request.name === CODE_EXECUTE ? codeModeInnerNames(
           (origin.settings.toolNames ?? []).filter(name => node.settings.toolNames.includes(name)),
@@ -338,7 +347,7 @@ export function createPrimitiveAdapters({ definition, fetchImpl, serviceBaseUrl,
             const permitted=codeModeInnerNames((origin.settings.toolNames??[]).filter(name=>node.settings.toolNames.includes(name)),
               name=>Boolean(tool(name)?.connectionId));
             const previous=state.native?.observations?.findLast(item=>item.name===CODE_SEARCH&&item.success&&item.result?.query===saved.arguments.query);
-            if(previous)throw Object.assign(new Error('This exact discovery query already returned schemas in this execution. Search does not execute tools. Use code.execute to invoke a discovered capability; for workspace.list with its optional arguments use code: return await tools.call("workspace.list", {});. Repeating discovery is not progress.'),{code:'CODE_DISCOVERY_REPEAT'});
+            if(previous&&state.identity.executionLimits!==-1&&config.configurable?.executionLimits!==-1)throw Object.assign(new Error('This exact discovery query already returned schemas in this execution. Search does not execute tools. Use code.execute to invoke a discovered capability; for workspace.list with its optional arguments use code: return await tools.call("workspace.list", {});. Repeating discovery is not progress.'),{code:'CODE_DISCOVERY_REPEAT'});
             result={requestId:saved.id,name:saved.name,success:true,result:searchCodeModeTools(permitted,tool,saved.arguments.query)};
           }
           else if (saved.name === CODE_EXECUTE) {

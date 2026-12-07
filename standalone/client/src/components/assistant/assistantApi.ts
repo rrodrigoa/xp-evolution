@@ -12,6 +12,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const assistantApi = {
+  listCheckpoints:(workspaceId:string,conversationId:string,cursor?:number)=>request<any>(`/conversations/${encodeURIComponent(conversationId)}/checkpoints?workspaceId=${encodeURIComponent(workspaceId)}${cursor?`&cursor=${cursor}`:''}`),
+  inspectCheckpoint:(workspaceId:string,id:string)=>request<any>(`/checkpoints/${encodeURIComponent(id)}?workspaceId=${encodeURIComponent(workspaceId)}`),
+  planRecovery:(workspaceId:string,id:string,mode='fork',retainChanges=false,restoreMode='isolated')=>request<any>(`/checkpoints/${encodeURIComponent(id)}/plan?workspaceId=${encodeURIComponent(workspaceId)}`,{method:'POST',body:JSON.stringify({mode,retainChanges,restoreMode})}),
+  checkpointCard:(workspaceId:string,id:string)=>request<any>(`/checkpoints/${encodeURIComponent(id)}/card?workspaceId=${encodeURIComponent(workspaceId)}`),
+  recoverCheckpoint:(workspaceId:string,id:string,action:string,body:any)=>request<any>(`/checkpoints/${encodeURIComponent(id)}/${action}?workspaceId=${encodeURIComponent(workspaceId)}`,{method:'POST',body:JSON.stringify(body)}),
+  compatibilityPlan:(workspaceId:string,id:string)=>request<any>(`/checkpoints/${encodeURIComponent(id)}/compatibility/plan?workspaceId=${encodeURIComponent(workspaceId)}`),
+  effectPlan:(workspaceId:string,id:string)=>request<any>(`/checkpoints/${encodeURIComponent(id)}/effects/plan?workspaceId=${encodeURIComponent(workspaceId)}`),
+  reviewEffects:(workspaceId:string,id:string,body:any)=>request<any>(`/checkpoints/${encodeURIComponent(id)}/effects/review?workspaceId=${encodeURIComponent(workspaceId)}`,{method:'POST',body:JSON.stringify(body)}),
+  reviewCompatibility:(workspaceId:string,id:string,body:any)=>request<any>(`/checkpoints/${encodeURIComponent(id)}/compatibility?workspaceId=${encodeURIComponent(workspaceId)}`,{method:'POST',body:JSON.stringify(body)}),
+  compareCheckpoints:(workspaceId:string,id:string,against:string,offset=0)=>request<any>(`/checkpoints/${encodeURIComponent(id)}/diff?workspaceId=${encodeURIComponent(workspaceId)}&against=${encodeURIComponent(against)}&hunks=1&offset=${offset}`),
   revealCredential: (id:string) => request<{value:string}>(`/profiles/${encodeURIComponent(id)}/credential`, { method: 'POST', body: JSON.stringify({ reveal: true }) }),
   inspectModel: (baseUrl:string,model:string) => request<{capabilities:string[];thinking:{values:(string|boolean)[];default?:string|boolean}|null}>("/models/inspect",{method:"POST",body:JSON.stringify({baseUrl,model})}),
   discoverModels: (baseUrl: string, connection: Record<string, unknown> = {}) => request<{ models: { name: string; digest?: string; size?: number }[] }>("/models", {

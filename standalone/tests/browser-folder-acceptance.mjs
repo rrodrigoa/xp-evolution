@@ -37,7 +37,7 @@ export async function verifyFolderUi(browser,base){
    if(root===b)await add(b);
    await row(path.basename(root)).getByRole('button',{name:'Grant access',exact:true}).click();
    const dialog=page.getByRole('dialog',{name:'Edit folder access'});
-   await dialog.getByLabel('Grant duration',{exact:true}).selectOption(root===a?'1h':'session');
+   assert.equal(await dialog.getByLabel('Grant duration',{exact:true}).count(),0);
    for(const width of [1024,2560]){
     await page.setViewportSize({width,height:900});const box=await dialog.boundingBox();assert.ok(box&&box.x>=0&&box.x+box.width<=width,'Folder modal clipped');
    }
@@ -50,13 +50,14 @@ export async function verifyFolderUi(browser,base){
   // A second tab begins in General workspace. Its switch must revoke only that
   // page's previous project, not this tab's currently granted project.
   const otherPage=await browser.newPage({viewport:{width:1440,height:900}});
-  try{await otherPage.goto(base.href);const switched=otherPage.waitForResponse(response=>response.url().endsWith('/api/projects/active/revoke')&&response.request().postDataJSON()?.workspaceId==='default');await otherPage.getByRole('group',{name:'Projects',exact:true}).getByRole('button',{name:project.name,exact:true}).click();assert.equal((await switched).status(),200);
+  try{let navigationRevocations=0;otherPage.on('request',request=>{if(request.url().endsWith('/api/projects/active/revoke'))navigationRevocations++;});await otherPage.goto(base.href);await otherPage.getByRole('group',{name:'Projects',exact:true}).getByRole('button',{name:project.name,exact:true}).click();
    await otherPage.locator(`[data-conversation-id]`).waitFor();
    const afterSwitch=await api('coding-workspace');assert.equal(afterSwitch.granted,true);assert.equal(afterSwitch.root,b);assert.equal(afterSwitch.expiresAt,null);
+   assert.equal(navigationRevocations,0);
   }finally{await otherPage.close();}
   for(const root of [a,b])assert.equal(fs.readFileSync(path.join(root,'preserve.txt'),'utf8'),'operator fixture: preserve');
-  await page.getByRole('button',{name:'Revoke all access'}).click();
-  await page.getByText('Coding workspace access revoked.',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Revoke all project access'}).click();
+  await page.getByText('Project folder access revoked.',{exact:true}).waitFor();
   assert.equal((await api('coding-workspace')).granted,false);
   console.log('FOLDER-01 browser acceptance passed: remove sole folder, zero-root state, re-add without grant, per-root grants and revocation, files preserved.');
   const evidence=process.env.LANGVISION_SCREENSHOT_DIR??path.join(checkout,'evidence','harness-v2',path.basename(directory));fs.mkdirSync(evidence,{recursive:true});

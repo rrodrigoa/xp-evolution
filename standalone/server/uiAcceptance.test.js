@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import Database from 'better-sqlite3';
+import {createHash} from 'node:crypto';
 import {createUiAcceptance,pythonTestSummary,testFailureSummary} from './uiAcceptance.js';
+
+test('RECOVERY-ADOPT-01: adopted recovery uses the persisted prompt without inventing a visible Send command',()=>{
+ const db=new Database(':memory:'),conversation={id:'recovery-chat',workspaceId:'default',state:'interrupted',messages:[{id:'recovery-user',role:'user',content:'Exact original request',payload:{origin:'recovery'}}]},service=createUiAcceptance({db,agent:{turnControllers:new Map()},conversations:{get:id=>id===conversation.id?conversation:null}});try{db.prepare('INSERT INTO xp_ui_runs VALUES(?,?,?,?)').run('recovery-run','default',conversation.id,new Date().toISOString());const state=service.status('recovery-run');assert.equal(state.promptHash,createHash('sha256').update('Exact original request').digest('hex'));assert.equal(state.submissionObserved,true);assert.equal(state.submissionOrigin,'recovery-checkpoint');assert.equal(state.promptHashSource,'persisted-user-message');assert.equal(state.executionId,'recovery-user');assert.equal(state.commands.length,0);conversation.messages=[];const empty=service.status('recovery-run');assert.equal(empty.promptHash,null);assert.equal(empty.submissionObserved,false);}finally{db.close();}
+});
 test('Python evidence distinguishes passing assertions from zero-test or failing commands',()=>{
   assert.deepEqual(pythonTestSummary({stderr:'Ran 12 tests in 0.01s\n\nOK\n',exitCode:0,verified:true}),{framework:'unittest',count:12,passed:true});
   assert.equal(pythonTestSummary({stderr:'Ran 0 tests in 0.01s\n\nOK',exitCode:0,verified:true}).passed,false);
@@ -47,6 +52,7 @@ test('UI acceptance queues visible actions without invoking agent; rejects stale
     conversation.messages.push({id:'plan-current',role:'assistant',payload:{userMessageId:'new-execution',messageKind:'code-changes',changes:[{id:'tests',title:'Write tests',path:'tests/test_game.py',status:'active'}]}});
     db.prepare('INSERT INTO ai_primitive_calls VALUES(?,?,?,?)').run('new-execution',JSON.stringify({id:'new-receipt',name:'workspace.read',arguments:{path:'tests/test_game.py'}}),JSON.stringify({success:true,result:{contents:'never exported'}}),'completed');
     const observed=await (await fetch(base+'/runs/'+start.data.id)).json();
+    assert.equal((await post('/runs/'+start.data.id+'/verify?workspaceId=foreign',{slice:'full'})).status,403);
     assert.equal(observed.submissionObserved,true);assert.equal(observed.executionId,'new-execution');assert.equal(observed.final,null);assert.equal(observed.toolReceipts.total,1);assert.equal(observed.toolReceipts.last[0].success,true);assert.ok(!JSON.stringify(observed).includes('never exported'));
     assert.equal(observed.currentChange.path,'tests/test_game.py');
     assert.equal(observed.promptHash,start.data.promptHash);

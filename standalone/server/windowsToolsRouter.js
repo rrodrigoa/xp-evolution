@@ -9,7 +9,7 @@ export function createWindowsToolsRouter({ ui, browser, terminal, grant, audit =
   const router = Router();
   const fail = (res, error) => res.status(error.status ?? 422).json({ error: error.message ?? 'Windows tool operation failed.' });
   const authorized = workspaceId => {
-    const current = grant();
+    const current = grant(workspaceId);
     if (!current?.granted || !workspaceId || current.workspaceId !== workspaceId) throw Object.assign(new Error('The selected project has no active workspace grant.'), { status: 403 });
   };
   router.get('/status', (_req, res) => res.json({ ui: ui.status(), browser: browser.status(), terminal: Boolean(terminal), operatingSystem: process.platform, note: 'Windows automation runs as the signed-in desktop user; approval is mandatory for agent side effects.' }));

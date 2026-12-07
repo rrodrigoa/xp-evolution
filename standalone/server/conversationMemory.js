@@ -37,14 +37,14 @@ export function memoryBudget(profile, nodeSettings = {}, settings = DEFAULT_SETT
 }
 
 /** Keep commonly recognizable credentials out of the secondary searchable index. */
-export function redactMemoryText(input) {
+export function redactMemoryText(input,{maxChars=MAX_SOURCE_CHARS}={}) {
   if (typeof input !== 'string') return '';
   return input
     .replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, '[private model reasoning omitted]')
     .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{18,}|github_pat_[A-Za-z0-9_]{18,})\b/g, '[secret omitted]')
     .replace(/\b(?:authorization\s*:\s*bearer\s+|bearer\s+)[^\s"'<>]{8,}/gi, 'Bearer [secret omitted]')
     .replace(/\b(password|api[_-]?key|access[_-]?token|client[_-]?secret)\s*[:=]\s*(?:"[^"]+"|'[^']+'|[^\s,;]{5,})/gi, '$1=[secret omitted]')
-    .slice(0, MAX_SOURCE_CHARS);
+    .slice(0, Number.isSafeInteger(maxChars)?Math.max(0,Math.min(1048576,maxChars)):MAX_SOURCE_CHARS);
 }
 
 /** FTS5 syntax never receives user-authored operators, prefixes, quotation marks or filters. */

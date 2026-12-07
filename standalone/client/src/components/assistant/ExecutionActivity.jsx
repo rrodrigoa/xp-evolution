@@ -15,12 +15,15 @@ function EventIcon({ visual }) {
   return <span className={`lv-event-symbol tone-${visual.tone} ${visual.isPending ? 'is-live' : ''}`} aria-hidden="true"><Icon size={15}/></span>;
 }
 function ReasoningTrace({ value, active = false, verbose = false, Markdown }) {
-  const lines = thinkingLines(value);
+  const [lineLimit,setLineLimit]=React.useState(80);
+  const totalLines=typeof value==='string'?value.replace(/\r\n?/g,'\n').split('\n').filter(Boolean).length:0;
+  const lines = thinkingLines(value,lineLimit);
   return <details className={`lv-reasoning-trace ${active ? 'is-live' : ''}`} data-testid="assistant-thinking" open={verbose}>
-    <summary><span className="lv-brain-bubble" aria-hidden="true"><BrainCircuit size={16}/></span><span>{active ? 'Model reasoning in progress' : 'Provider-reported reasoning'}</span><span className="lv-thinking-count">{lines.length} lines</span><ChevronDown size={14}/></summary>
+    <summary><span className="lv-brain-bubble" aria-hidden="true"><BrainCircuit size={16}/></span><span>{active ? 'Model reasoning in progress' : 'Provider-reported reasoning'}</span><span className="lv-thinking-count">{totalLines} lines</span><ChevronDown size={14}/></summary>
     <div className="lv-thinking-body" role="region" aria-label="Provider returned reasoning lines" aria-live="off">
       <p className="lv-thinking-caution">Displayed only when returned by the model; not verified execution evidence.</p>
       {lines.length ? <ol className="lv-thinking-lines">{lines.map(line => <li key={line.index}><span aria-hidden="true">{line.index}</span><div><Markdown>{line.text}</Markdown></div></li>)}</ol> : <p>Waiting for model output. The internal generation process is not exposed as a live trace.</p>}
+      {totalLines>lineLimit&&<button type="button" onClick={()=>setLineLimit(limit=>limit+80)}>Show more returned reasoning ({totalLines-lineLimit} lines remaining)</button>}
     </div>
   </details>;
 }
@@ -32,7 +35,8 @@ function StatusGlyph({ status }) {
   if (!terminal.has(status)) return <LoaderCircle size={15} className="lv-spin" aria-hidden="true"/>;
   return <Activity size={15} aria-hidden="true"/>;
 }
-export function ExecutionActivity({ item, detail = 'normal', onHistoria, onRequestRevision, conversation, Markdown }) {
+export function ExecutionActivity({ item, detail = 'normal', onHistoria, onRequestRevision, conversation, Markdown,readOnly=false }) {
+  if(readOnly)onRequestRevision=undefined;
   if (item.kind === 'tool-activity') {
     const actions = item.actions ?? [];
     const errors = actions.filter(action => action.status === 'failed' || action.error).length;
@@ -66,7 +70,7 @@ export function ExecutionActivity({ item, detail = 'normal', onHistoria, onReque
   }
   const { message } = item;
   if (message?.payload?.messageKind === 'skill-activity') return <SkillTimelineActivity message={message} onHistoria={onHistoria}/>;
-  if (message?.payload?.messageKind === 'code-mode') return <CodeModeActivity message={message} toolCalls={conversation?.toolCalls??[]} onHistoria={onHistoria} detail={detail}/>;
+  if (message?.payload?.messageKind === 'code-mode') return <CodeModeActivity message={message} toolCalls={conversation?.toolCalls??[]} onHistoria={onHistoria} detail={detail} historical={readOnly}/>;
   if (message?.payload?.messageKind === 'progress' && Array.isArray(message.payload?.progress?.tasks)) {
     return <TaskTimelineEvent message={message} detail={detail} onHistoria={onHistoria}
       working={conversation?.state === 'generating' && conversation?.messages?.filter(m=>m.payload?.messageKind === 'progress').at(-1)?.id === message.id}/>;

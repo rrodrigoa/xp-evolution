@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: native runtime publishes only after the registered protected oracle verifies current source twice
+ok 1 - native runtime publishes only after the registered protected oracle verifies current source twice
+  ---
+  duration_ms: 5260.4806
+  type: 'test'
+  ...
+# Subtest: a source change after protected transition verification prevents actual final publication
+ok 2 - a source change after protected transition verification prevents actual final publication
+  ---
+  duration_ms: 3234.6078
+  type: 'test'
+  ...
+# Subtest: fake success source stays blocked in the production native runtime and cannot exhaust its way into an answer
+ok 3 - fake success source stays blocked in the production native runtime and cannot exhaust its way into an answer
+  ---
+  duration_ms: 2675.0192
+  type: 'test'
+  ...
+# Subtest: protected Python probe rejects path aliases, duplicate files and oversize source before spawning
+ok 4 - protected Python probe rejects path aliases, duplicate files and oversize source before spawning
+  ---
+  duration_ms: 1.443
+  type: 'test'
+  ...
+# Subtest: actual isolated Python API returns behavior; host owns assertions and protected files reject writes
+ok 5 - actual isolated Python API returns behavior; host owns assertions and protected files reject writes
+  ---
+  duration_ms: 816.4077
+  type: 'test'
+  ...
+# Subtest: fake test-success stdout cannot satisfy the external verifier protocol
+ok 6 - fake test-success stdout cannot satisfy the external verifier protocol
+  ---
+  duration_ms: 901.8339
+  type: 'test'
+  ...
+# Subtest: forged receipt frames and a hung Python candidate fail closed; timeout removes the actual container
+ok 7 - forged receipt frames and a hung Python candidate fail closed; timeout removes the actual container
+  ---
+  duration_ms: 4520.2328
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12071.8402

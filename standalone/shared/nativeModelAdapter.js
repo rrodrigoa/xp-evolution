@@ -12,7 +12,7 @@ export function nativeModelAdapter(model) {
 export function normalizeNativeModelResponse(value) {
   const message = value.message ?? {}, content = message.content ?? '';
   const fail = text => { throw Object.assign(new Error(text), { modelResponse: message }); };
-  if ((value.doneReason ?? value.done_reason) === 'length') fail('Model generation limit reached before a complete native response. Increase this node\'s output-token limit; no returned action was executed.');
+  if ((value.finishReason ?? value.doneReason ?? value.done_reason) === 'length') fail('The model response ended before completion. No returned action was executed. Reduce the next call payload or inspect the actual remaining model context before retrying.');
   const calls = message.toolCalls ?? message.tool_calls ?? [];
   if (!Array.isArray(calls)) fail('Native tool_calls must be an array.');
   const requests = calls.map(call => {

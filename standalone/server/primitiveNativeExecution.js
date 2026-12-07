@@ -4,6 +4,8 @@ import { FINISH_STEP, nativeExits, validateNativeFinish } from '../shared/primit
 import {toolProgressKeys} from '../shared/toolProgress.js';
 import { visibleCodeModeTools, CODE_EXECUTE, CODE_SEARCH } from '../shared/codeModeProtocol.js';
 import { capabilityByName } from './assistantCapabilities.js';
+import {nativeProtocolFeedback} from '../shared/nativeProtocolFeedback.js';
+import {effectiveExecutionLimit} from '../shared/agentExecutionLimits.js';
 const publicToolNames = names => visibleCodeModeTools(names,name => Boolean(capabilityByName(name)?.connectionId));
 
 const edgeFor = (workflow, node, kind) => {
@@ -28,6 +30,7 @@ function describeToolFailure(result) {
   if (result.success) return result;
   const code = result.errorCode ?? 'TOOL_FAILED';
   const correction = code === 'FILE_EDIT_REQUIRED' ? 'Write and obtain approval for the planned file edit; do not retry terminal.open yet.'
+    : code === 'PARENT_DIRECTORY_MISSING' ? 'Create only the reported missing parent directory through workspace.edit mkdir with a new exact approval, then retry the original edit. This error does not revoke the folder grant.'
     : code === 'POWERSHELL_SYNTAX' ? 'Fix the reported parser line in the proposed script and submit the corrected edit. No file was written.'
     : code === 'RUNNER_PLATFORM_MISMATCH' ? 'Use an approved Windows terminal for host PowerShell. Do not retry a host command inside the Linux snapshot.'
     : code === 'SESSION_LIMIT' ? 'Reuse an open terminal. Close an unused terminal before requesting a new one.'
@@ -42,6 +45,7 @@ function describeToolFailure(result) {
 export async function executeNativePrimitive({ node, workflow, definition, state, config, input, adapters }) {
   if (node.handler !== 'llm' && !(node.handler === 'tool' && node.settings.mode === 'dispatch')) return null;
   const native = structuredClone(state.native ?? { sessions: {}, observations: [], pending: [], diagnostics: [] });
+  const invalidated=new Set(native.invalidatedObservationIds??[]),currentObservations=native.observations.filter(value=>!invalidated.has(value.requestId));
   const s = node.settings;
   try {
   if (node.handler === 'llm') {
@@ -50,27 +54,28 @@ export async function executeNativePrimitive({ node, workflow, definition, state
     const boundInput = session.input;
     native.callTotals ??= {};
     const total=native.callTotals[node.id]??session.calls;
-    if (total >= s.maxModelCalls) throw Object.assign(new Error(`${node.label}: total model-call budget ${s.maxModelCalls} exhausted. Last diagnosis: ${native.diagnostics.at(-1)?.message ?? 'No verified completion was produced'}.`), { primitiveBudgetExhausted: true });
-    if(s.maxNoProgressCalls && (session.stalledCalls??0)>=s.maxNoProgressCalls) throw Object.assign(new Error(`${node.label}: ${s.maxNoProgressCalls} calls without new successful tool evidence. Last diagnosis: ${native.diagnostics.at(-1)?.message??'No new authoritative observation'}.`),{primitiveBudgetExhausted:true});
+    const callLimit=effectiveExecutionLimit(s.maxModelCalls,state.identity,config),noProgressLimit=effectiveExecutionLimit(s.maxNoProgressCalls,state.identity,config),repeatedLimit=effectiveExecutionLimit(s.maxRepeatedCalls,state.identity,config),lastDiagnosis=native.diagnostics.findLast(value=>value.nodeId===node.id)?.message??'No verified completion was produced for this node';
+    if (callLimit!==-1&&total >= callLimit) throw Object.assign(new Error(`${node.label}: total model-call budget ${callLimit} exhausted. Last diagnosis: ${lastDiagnosis}.`), { primitiveBudgetExhausted: true,code:'MODEL_CALL_LIMIT' });
+    if(noProgressLimit!==-1&&noProgressLimit && (session.stalledCalls??0)>=noProgressLimit) throw Object.assign(new Error(`${node.label}: ${noProgressLimit} calls without new successful tool evidence. Last diagnosis: ${lastDiagnosis}.`),{primitiveBudgetExhausted:true,code:'NO_PROGRESS_LIMIT'});
     const errors = s.inputSchema ? validateAgentSchema(s.inputSchema, boundInput) : [];
     if (errors.length) throw new Error(`Input contract: ${errors.join('; ')}`);
     session.calls++;
     native.callTotals[node.id]=total+1;session.stalledCalls=(session.stalledCalls??0)+1;
-    adapters.budget?.({totalCalls:total+1,hardLimit:s.maxModelCalls,callsWithoutProgress:session.stalledCalls,noProgressLimit:s.maxNoProgressCalls??null});
+    adapters.budget?.({totalCalls:total+1,hardLimit:callLimit,callsWithoutProgress:session.stalledCalls,noProgressLimit:noProgressLimit??null});
     const exitEvidence = nativeExits(workflow, node).flatMap(edge => [...(edge.evidenceChecks ?? []), ...(edge.evidenceAlternatives ?? []).flatMap(path => path.checks)].flatMap(contract => {
-      const after = contract.afterTool ? native.observations.findLastIndex(item => item.success && item.name === contract.afterTool) : -1;
-      const evidence = native.observations.findLast((item, index) => index > after && item.success && item.name === contract.toolName);
+      const after = contract.afterTool ? currentObservations.findLastIndex(item => item.success && item.name === contract.afterTool) : -1;
+      const evidence = currentObservations.findLast((item, index) => index > after && item.success && item.name === contract.toolName);
       return evidence ? [{ exit: edge.id, tool: evidence.name, requestId: evidence.requestId }] : [];
     }));
     const request = { native: true, workflow, node, purpose: s.purpose, systemPrompt: s.systemPrompt, exitEvidence,
       input: boundInput, inputSchema: s.inputSchema, responseSchema: s.responseSchema,
       ...(s.context ? { context: resolvePrimitiveBinding(s.context, state) } : {}),
       ...(s.context ? {
-        latestObservation: native.observations.findLast(item => item.success && s.toolNames.includes(item.name) && item.name !== 'agent.report_progress'),
+        latestObservation: currentObservations.findLast(item => item.success && s.toolNames.includes(item.name) && item.name !== 'agent.report_progress'),
       } : {}),
       ...(s.toolNames.includes('agent.report_changes') && native.codeChanges ? { codeChanges: native.codeChanges } : {}),
       ...(s.toolNames.includes('agent.report_progress') && native.progress ? { progress: native.progress } : {}), transcript: session.transcript,
-      taskEvidence:native.observations.filter(o=>o.success&&!['agent.report_progress','agent.report_changes',CODE_EXECUTE,CODE_SEARCH].includes(o.name)).slice(-16).map(o=>({requestId:o.requestId,name:o.name,...(o.result?.path?{path:o.result.path}:{}),...(o.result?.verified===true?{verified:true}:{})})),
+      taskEvidence:currentObservations.filter(o=>o.success&&!['agent.report_progress','agent.report_changes',CODE_EXECUTE,CODE_SEARCH].includes(o.name)).slice(-16).map(o=>({requestId:o.requestId,name:o.name,...(o.result?.path?{path:o.result.path}:{}),...(o.result?.verified===true?{verified:true}:{})})),
       profileId: s.profileId ?? workflow.profileId ?? definition.profileId, toolNames: publicToolNames(s.toolNames) };
     const response = await adapters.model(request, { node, workflow, state, config });
     const calls = response.requests ?? [];
@@ -78,10 +83,9 @@ export async function executeNativePrimitive({ node, workflow, definition, state
       if (response.message) session.transcript.push(response.message);
       session.repeated = session.lastSignature === 'no-native-tool-call' ? session.repeated + 1 : 1;
       session.lastSignature = 'no-native-tool-call';
-      const message = response.finishReason==='length'
-        ? 'The model exhausted the output token allowance before completing a native tool call. Split the implementation into smaller files or smaller exact writes; do not repeat the same oversized response. Emit one compact native code.execute call using tools.action(0), then inspect its receipt. Completed operations are not replayed.'
-        : 'The model returned content but no native tool call. JSON/Markdown in message.content is not executable. Invoke a provided function through tool_calls, or call finish_step with exit, result and evidenceReferences. The rejected response is preserved in this attempt and recovery transcript.';
-      throw Object.assign(new Error(session.repeated > s.maxRepeatedCalls ? `${message} Repeated protocol failure (${session.repeated} attempts; configured limit ${s.maxRepeatedCalls}). Edit the node native-call instructions or model profile before retrying.` : message), { modelResponse: response.message, ...(session.repeated > s.maxRepeatedCalls ? { primitiveBudgetExhausted: true } : {}) });
+      const message=nativeProtocolFeedback({workflow,node,native,finishReason:response.finishReason});
+      const exhausted=repeatedLimit!==-1&&session.repeated>repeatedLimit;
+      throw Object.assign(new Error(exhausted ? `${message} Repeated protocol failure (${session.repeated} attempts; configured limit ${repeatedLimit}). Edit the node native-call instructions or model profile before retrying.` : message), { modelResponse: response.message, ...(exhausted ? { primitiveBudgetExhausted: true,code:'REPEATED_ACTION_LIMIT' } : {}) });
     }
     if (calls.length > 32 || new Set(calls.map(call => call.id)).size !== calls.length || calls.some(call => typeof call.id !== 'string' || !call.id || !call.arguments || typeof call.arguments !== 'object' || Array.isArray(call.arguments))) throw new Error('Invalid native tool-call identities or arguments.');
     session.transcript.push(response.message);
@@ -92,14 +96,14 @@ export async function executeNativePrimitive({ node, workflow, definition, state
     session.repeated = nextSignature === session.lastSignature && observed === session.observationSignature ? session.repeated + 1 : 1;
     session.lastSignature = nextSignature;
     session.observationSignature = observed;
-    if (session.repeated > s.maxRepeatedCalls) throw Object.assign(new Error(`Repeated action without new evidence (${session.repeated} attempts). Last issue: ${native.diagnostics.at(-1)?.message ?? 'No change in tool evidence.'}`), { primitiveBudgetExhausted: true });
+    if (repeatedLimit!==-1&&session.repeated > repeatedLimit) throw Object.assign(new Error(`Repeated action without new evidence (${session.repeated} attempts). Last issue: ${lastDiagnosis}`), { primitiveBudgetExhausted: true,code:'REPEATED_ACTION_LIMIT' });
     const finishes = calls.filter(call => call.name === FINISH_STEP);
     if (finishes.length && s.requirePlan && !(native.planReported || native.progress?.tasks?.length)) throw new Error('Report the task plan through code.execute before choosing an exit.');
     if (finishes.length) {
       if (calls.length !== 1) throw new Error('finish_step cannot be combined with other tool requests. Inspect their results before finishing.');
       const call = finishes[0];
       try {
-        const edge = validateNativeFinish(call, workflow, node, native.observations, { input: boundInput, ...(s.context ? { context: request.context } : {}) });
+        const edge = validateNativeFinish(call, workflow, node, currentObservations, { input: boundInput, ...(s.context ? { context: request.context } : {}) });
         const target = workflow.nodes.find(target => target.id === edge.target);
         if (edge.id === 'ready_to_verify' && native.codeChanges?.some(change => ['pending', 'active'].includes(change.status))) throw new Error('Update the code-change snapshot with evidence for the current change, then finish the remaining changes before verification.');
         const unfinished = native.progress?.tasks?.filter(task => !['completed', 'blocked', 'canceled'].includes(task.status)) ?? [];

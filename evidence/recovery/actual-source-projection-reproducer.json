@@ -1,0 +1,21 @@
+{
+  "id": "REPRO-SOURCE-PROJECTION-01",
+  "passed": true,
+  "sourceExecutionId": "message-0fe84629-1b60-4391-9bfa-a085a517a91f",
+  "requestId": "APDUCfCePbjHSDkwuYSukH2mnGm18zFH",
+  "receiptHash": "5a5f6aef8c6a376f24b80c5c4313e830437369d47260c69775bed6b903bf1ea2",
+  "originalBytes": 12841,
+  "oldProjectedBytes": 376,
+  "fixedProjectedBytes": 12841,
+  "oldSourceOmitted": true,
+  "fixedSourceRetained": true,
+  "actualLlamaTokenizer": true,
+  "tokenizerRequests": 2,
+  "promptTokens": 5316,
+  "availableOutputTokens": 27324,
+  "allocatedContext": 32768,
+  "actualModelCalls": 0,
+  "toolCalls": 0,
+  "durableReceiptUnchanged": true,
+  "createdAt": "2026-12-01T17:20:00.370Z"
+}

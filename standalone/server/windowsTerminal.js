@@ -170,7 +170,7 @@ export function createWindowsTerminal({ authorize, drivers = windowsTerminalDriv
   }
   function touch(session) {
     clearTimeout(session.idle);
-    if (session.state === 'running') session.idle = setTimeout(() => void close(session, 'idle-timeout'), idleMs).unref();
+    if (session.state === 'running'&&idleMs!==-1) session.idle = setTimeout(() => void close(session, 'idle-timeout'), idleMs).unref();
   }
   function serialize(session, work, signal) {
     if (session.operations >= 64) throw fail('PTY_FAILURE', 'Too many queued terminal operations.');
@@ -364,24 +364,24 @@ export function createWindowsTerminal({ authorize, drivers = windowsTerminalDriv
       }, 'navigate'),
     ],
     listMonitors(workspaceId) {
-      const current = authorize();
-      if (!workspaceId || current.workspaceId !== workspaceId) throw fail('PERMISSION_DENIED', 'Project terminal grant mismatch.');
-      return [...sessions.values()].filter(s => s.identity.workspaceId === workspaceId && s.grant.id === current.id).map(s => ({
+      if (!workspaceId) throw fail('PERMISSION_DENIED', 'Project terminal grant required.');
+      return [...sessions.values()].filter(s => {if(s.identity.workspaceId!==workspaceId)return false;try{return authorize(workspaceId,s.grant.folderId).id===s.grant.id;}catch{return false;}}).map(s => ({
         session_id: s.id, state: s.state, revision: s.revision, shell: 'PowerShell', createdFor: s.identity.userMessageId
       }));
     },
     monitor(workspaceId, id_, after = 0) {
-      const current = authorize(), s = sessions.get(id_);
+      const s = sessions.get(id_);if(!s||s.identity.workspaceId!==workspaceId)throw fail('PERMISSION_DENIED','No terminal session belongs to this project.');const current = authorize(workspaceId,s.grant.folderId);
       if (!s || !workspaceId || s.identity.workspaceId !== workspaceId || current.workspaceId !== workspaceId || s.grant.id !== current.id) throw fail('PERMISSION_DENIED', 'No terminal session belongs to this project grant.');
       return { session_id: s.id, state: s.state, screen: snapshot(s.term, s.revision, false, Math.min(80, s.term.rows)), output: s.log.read(after, 8192) };
     },
     manualInput(workspaceId, id_, text) {
-      const current = authorize(), s = sessions.get(id_);
+      const s = sessions.get(id_);if(!s||s.identity.workspaceId!==workspaceId)throw fail('PERMISSION_DENIED','No terminal session belongs to this project.');const current = authorize(workspaceId,s.grant.folderId);
       if (!s || !workspaceId || s.identity.workspaceId !== workspaceId || current.workspaceId !== workspaceId || s.grant.id !== current.id || s.state !== 'running') throw fail('PERMISSION_DENIED', 'No open terminal session belongs to this project grant.');
       if (typeof text !== 'string' || !text || Buffer.byteLength(text) > 4096 || /[\x00-\x1f\x7f]/.test(text)) throw fail('INVALID_ARGUMENT', 'Use one nonempty terminal line.');
       return send(s, text + '\r', current.signal);
     },
     closeExecution: (id_, reason = 'execution-finished') => Promise.all([...sessions.values()].filter(s => s.identity.userMessageId === id_).map(s => close(s, reason))),
+    hasActiveSessions: workspaceId => [...sessions.values()].some(session=>session.identity.workspaceId===workspaceId&&session.state==='running'),
     shutdown: () => Promise.all([...sessions.values()].map(s => close(s, 'service-shutdown'))),
   };
 }

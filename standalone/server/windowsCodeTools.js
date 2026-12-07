@@ -81,6 +81,7 @@ export function createWindowsCodeTools({ workspace, run = runToolProcess, ripgre
           let value; try { value = JSON.parse(row); } catch { continue; }
           if (value.type !== 'match') continue;
           const file = value.data.path?.text; if (!file || sensitive.test(file)) continue;
+          try{workspace.assertAllowedPath?.(file.replaceAll('\\','/').replace(/^\.\//,''));}catch{continue;}
           matches.push({ path: file.replaceAll('\\', '/'), line: value.data.line_number, text: (value.data.lines?.text ?? '').slice(0, 240).trimEnd() });
           if (matches.length === limit) break;
         }
@@ -96,7 +97,7 @@ export function createWindowsCodeTools({ workspace, run = runToolProcess, ripgre
         const result = await run(ripgrep, ['--files', '--no-messages', '--glob', args.glob, '--glob', '!**/.env*', '--glob', '!**/*.pem', '--glob', '!**/*.key', '--glob', '!**/.langvision-*'], { cwd: root(), signal: context?.signal });
         if (![0, 1].includes(result.code)) throw denied('ripgrep file discovery failed.');
         const take = Math.max(1, Math.min(200, args.max_results ?? 100));
-        const paths = result.stdout.split(/\r?\n/).filter(x => x && !sensitive.test(x)).slice(0, take);
+        const paths = result.stdout.split(/\r?\n/).filter(x => {if(!x||sensitive.test(x))return false;try{workspace.assertAllowedPath?.(x.replaceAll('\\','/').replace(/^\.\//,''));return true;}catch{return false;}}).slice(0, take);
         return { files: paths, limited: paths.length === take };
       }
     },

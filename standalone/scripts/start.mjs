@@ -7,4 +7,5 @@ process.env.LANGVISION_LLAMA_SERVER_BIN ??= localBinary;
 process.env.LANGVISION_LLAMA_AUTOSTART ??= '1';
 if (process.env.LANGVISION_LLAMA_AUTOSTART === '1' && !fs.existsSync(process.env.LANGVISION_LLAMA_SERVER_BIN))
   throw new Error('Set LANGVISION_LLAMA_SERVER_BIN to a local llama-server.exe or install it in .runtime/llama.cpp.');
-await import('../server/index.js');
+const {startStandaloneService}=await import('../server/index.js');
+await startStandaloneService();

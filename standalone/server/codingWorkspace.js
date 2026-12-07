@@ -28,12 +28,12 @@ export async function checkPowerShellSource(source, signal) {
   });
 }
 
-export function createCodingWorkspace({ image = process.env.LANGVISION_CODING_IMAGE ?? 'python:3.12-slim', runner = runContainer, clock=Date.now, ttlMs=3600000 } = {}) {
-  if(typeof clock!=='function'||!Number.isSafeInteger(ttlMs)||ttlMs<1||ttlMs>3600000)throw new Error('Invalid host lease clock or lifetime');
-  let grant, expiry;
-  function revokeGrant(){clearTimeout(expiry);grant?.controller.abort();grant=undefined;}
+export function createCodingWorkspace({ image = process.env.LANGVISION_CODING_IMAGE ?? 'python:3.12-slim', runner = runContainer,protectedRoots=[] } = {}) {
+  if(!Array.isArray(protectedRoots)||protectedRoots.some(root=>typeof root!=='string'||!path.isAbsolute(root)))throw new Error('Protected host paths must be absolute.');
+  const protectedPaths=protectedRoots.map(root=>path.resolve(root).toLowerCase()),protectedPath=absolute=>{const value=path.resolve(absolute).toLowerCase();return protectedPaths.some(root=>value===root||value.startsWith(root+path.sep));};
+  let grant;
+  function revokeGrant(){grant?.controller.abort();grant=undefined;}
   function state() {
-    if(grant&&grant.expiresAt!==null&&clock()>=grant.expiresAt)revokeGrant();
     if (!grant) throw denied();
     try {
       const stat = fs.lstatSync(grant.root);
@@ -54,9 +54,11 @@ export function createCodingWorkspace({ image = process.env.LANGVISION_CODING_IM
     let result = current.root;
     for (const [index, part] of parts.entries()) {
       result = path.join(result, part);
+      if(protectedPath(result))throw new Error('Path belongs to protected host state.');
       const stat = fs.lstatSync(result, { throwIfNoEntry: false });
       if (!stat && missing && index === parts.length - 1) return { absolute: result, stat };
-      if (!stat || stat.isSymbolicLink() || (!stat.isFile() && !stat.isDirectory()) ||
+      if(!stat){const relativeMissing=parts.slice(0,index+1).join('/');throw Object.assign(new Error(index<parts.length-1?`Parent directory "${relativeMissing}" does not exist. Request workspace.edit with operation="mkdir" and path="${relativeMissing}" under the existing exact approval flow, then retry the file edit. The folder grant is still active.`:`Workspace path "${relativeMissing}" does not exist.`),{code:index<parts.length-1?'PARENT_DIRECTORY_MISSING':'FILE_NOT_FOUND'});}
+      if (stat.isSymbolicLink() || (!stat.isFile() && !stat.isDirectory()) ||
           (stat.isFile() && stat.nlink > 1)) throw new Error('Missing or unsafe workspace path.');
       // Reject NTFS short-name aliases as well as reparse-point resolution. Case
       // alone is not an alias on the supported Windows filesystem.
@@ -70,7 +72,7 @@ export function createCodingWorkspace({ image = process.env.LANGVISION_CODING_IM
     if (!stat.isFile() || stat.size > fileLimit) throw new Error('Expected a text file no larger than 256 KiB.');
     const contents = new TextDecoder('utf-8', { fatal: true }).decode(fs.readFileSync(absolute));
     if (contents.includes('\0')) throw new Error('Binary files are not supported.');
-    return { path: relative, contents };
+    return { path: relative, contents,sha256:digest(contents) };
   }
   function list(relative) {
     if (relative === '.') relative = undefined;
@@ -153,7 +155,7 @@ export function createCodingWorkspace({ image = process.env.LANGVISION_CODING_IM
         if (line.includes(args.text)) matches.push({ path: file.path, line: index + 1, text: line.slice(0, 512) });
         if (matches.length === 50) return { matches, limited: true };
       }
-      return { matches };
+      return { matches,mode:'literal',...(!matches.length&&/[\^$|\\]|\.\*/.test(args.text)?{hint:'This tool searches literal text, not regular expressions. Search for a plain symbol or phrase, or read the known file once.'}:{}) };
     } },
     { name: 'workspace.edit', description: 'Propose an exact edit in the approved workspace. For write, provide complete UTF-8 contents. For rename, provide destination. Delete is recoverable. Parent directories must exist.',
       risk: 'write', schema: schema({ operation: { enum: ['write', 'mkdir', 'rename', 'delete'] }, path: string, destination: string, contents: { type: 'string', maxLength: fileLimit } }, ['operation', 'path']),
@@ -181,7 +183,7 @@ export function createCodingWorkspace({ image = process.env.LANGVISION_CODING_IM
         const files = snapshot();
         if (!call?.approvedAt || call.expectedRevision !== JSON.stringify({ grant: current.id, snapshot: digest(JSON.stringify(files)) })) throw new Error('A current approval of this command and workspace snapshot is required.');
         const signal = context.signal ? AbortSignal.any([context.signal, current.controller.signal]) : current.controller.signal;
-        return Promise.resolve(runner({ ...args, files, image, signal })).then(result => ({
+        return Promise.resolve(runner({ ...args, files, image, signal,...(context.identity?.executionLimits===-1?{timeoutMs:-1}:{}) })).then(result => ({
           ...result, ...workspaceRunEvidence(result),
         }));
       } },
@@ -196,18 +198,67 @@ export function createCodingWorkspace({ image = process.env.LANGVISION_CODING_IM
     // the same lease, path checks and bounded UTF-8 snapshot as workspace.run.
     verificationSnapshot() { const current=state();return {leaseId:current.id,files:snapshot()}; },
     verificationSignal() { return state().controller.signal; },
-    grant(root, write, terminal = false, workspaceId = 'default', {duration='1h'} = {}) {
-      if(!['1h','session'].includes(duration))throw new Error('Choose a one-hour or service-session folder grant.');
+    assertAllowedPath(relative){resolve(relative);return true;},
+    // Host-only approved recovery transaction. Never exposed as a model tool.
+    restoreRecoveryFiles({expectedLeaseId,expectedFiles,files}){
+      const current=state();if(!current.write||current.id!==expectedLeaseId)throw Object.assign(new Error('Recovery requires the same current write authorization.'),{code:'RECOVERY_AUTH_CHANGED'});
+      const fingerprint=values=>digest(JSON.stringify(values.map(file=>({path:file.path,sha256:digest(file.contents),mode:file.mode??null})).sort((a,b)=>a.path.localeCompare(b.path))));
+      const observed=this.recoverySnapshot();if(fingerprint(observed.files)!==fingerprint(expectedFiles))throw Object.assign(new Error('Workspace changed after recovery review.'),{code:'RECOVERY_PLAN_STALE'});
+      const before=new Map(observed.files.map(file=>[file.path,file])),after=new Map(files.map(file=>[file.path,file])),changes=[...new Set([...before.keys(),...after.keys()])].filter(name=>{const a=before.get(name),b=after.get(name);return !a||!b||digest(a.contents)!==digest(b.contents)||a.mode!==b.mode;}),applied=[],createdDirectories=[];
+      const prepare=name=>{const parts=name.split('/');for(let i=1;i<parts.length;i++){const relative=parts.slice(0,i).join('/'),entry=resolve(relative,{missing:true});if(!entry.stat){fs.mkdirSync(entry.absolute);createdDirectories.push(relative);}else if(!entry.stat.isDirectory())throw new Error('Recovery parent is not a directory.');}return resolve(name,{missing:true});};
+      const write=(name,file)=>{state();if(state().id!==expectedLeaseId)throw new Error('Recovery authorization changed.');const entry=prepare(name);if(entry.stat&&!entry.stat.isFile())throw new Error('Recovery target is not a regular file.');if(!file){if(entry.stat)fs.unlinkSync(entry.absolute);return;}const temporary=path.join(path.dirname(entry.absolute),'.langvision-write-'+randomUUID());try{const fd=fs.openSync(temporary,'wx',file.mode??0o600);try{fs.writeFileSync(fd,file.contents);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}resolve(name,{missing:true});fs.renameSync(temporary,entry.absolute);if(process.platform!=='win32')fs.chmodSync(entry.absolute,file.mode??0o600);if(!fs.readFileSync(entry.absolute).equals(file.contents))throw new Error('Recovery read-back differs.');}finally{fs.rmSync(temporary,{force:true});}};
+      const matches=(name,file)=>{const parts=name.split('/');for(let i=1;i<=parts.length;i++){const entry=resolve(parts.slice(0,i).join('/'),{missing:true});if(!entry.stat){if(i<parts.length){for(const part of parts.slice(i))if(!part||part==='.'||part==='..'||excluded.test(part)||/[\\:<>"|?*\x00-\x1f]/.test(part)||/[. ]$/.test(part))throw new Error('Unsafe recovery path.');}return !file;}if(i===parts.length)return file?entry.stat.isFile()&&digest(fs.readFileSync(entry.absolute))===digest(file.contents):false;}return false;};
+      try{
+        for(const name of changes){if(!matches(name,before.get(name)))throw new Error('Concurrent change at '+name);applied.push(name);write(name,after.get(name));}
+        if(fingerprint(this.recoverySnapshot().files)!==fingerprint(files))throw new Error('Recovery final manifest differs.');return {filesChanged:changes.length,verified:true};
+      }catch(error){let rollbackComplete=true;for(const name of applied.reverse())try{if(matches(name,before.get(name)))continue;if(!matches(name,after.get(name))){rollbackComplete=false;continue;}write(name,before.get(name));}catch{rollbackComplete=false;}for(const name of createdDirectories.reverse())try{const entry=resolve(name);if(entry.stat.isDirectory()&&!fs.readdirSync(entry.absolute).length)fs.rmdirSync(entry.absolute);}catch{}throw Object.assign(error,{code:'RESTORE_INCOMPLETE',rollbackComplete});}
+    },
+    recoverySnapshot({maxBytes=32*1024*1024,maxFiles=4096,maxFileBytes=8*1024*1024}={}){
+      const snapshotError=(code,message)=>Object.assign(new Error(message),{code});
+      const current=state(),scan=()=>{
+        const files=[];let total=0,visited=0;const seen=new Set();
+        function walk(directory,prefix,depth){
+          if(depth>32)throw snapshotError('SNAPSHOT_DEPTH_LIMIT','Recovery snapshot directory depth exceeded.');
+          const entries=[],handle=fs.opendirSync(directory);try{for(let entry;(entry=handle.readSync());){if(++visited>Math.max(1,maxFiles)*4)throw snapshotError('SNAPSHOT_ENTRY_LIMIT','Recovery snapshot entry count exceeded.');entries.push(entry);}}finally{handle.closeSync();}
+          for(const entry of entries.sort((a,b)=>a.name.localeCompare(b.name))){
+            if(excluded.test(entry.name)||['.runtime','.integration','.codex','.agents','dist','__pycache__','.venv'].includes(entry.name))continue;
+            const relative=prefix+entry.name,absolute=path.join(directory,entry.name),stat=fs.lstatSync(absolute);
+            if(protectedPath(absolute))continue;
+            if(stat.isSymbolicLink())throw snapshotError('SNAPSHOT_UNSAFE_LINK','Recovery snapshot contains an unsupported link: '+relative);
+            if(stat.isDirectory()){walk(absolute,relative+'/',depth+1);continue;}
+            if(!stat.isFile()||stat.nlink>1)throw snapshotError('SNAPSHOT_UNSAFE_FILE','Recovery snapshot contains an unsupported file: '+relative);
+            if(stat.size>maxFileBytes)throw snapshotError('SNAPSHOT_FILE_TOO_LARGE','Recovery snapshot file exceeds its byte limit: '+relative);
+            if(files.length>=maxFiles)throw snapshotError('SNAPSHOT_FILE_LIMIT','Recovery snapshot contains too many files.');
+            if((total+=stat.size)>maxBytes)throw snapshotError('SNAPSHOT_BYTE_LIMIT','Recovery snapshot exceeds its total byte limit.');
+            const folded=relative.toLowerCase();if(seen.has(folded))throw snapshotError('SNAPSHOT_CASE_COLLISION','Recovery snapshot contains a case collision.');seen.add(folded);
+            resolve(relative);
+            const fd=fs.openSync(absolute,'r');let contents;
+            try{
+              const opened=fs.fstatSync(fd);if(opened.dev!==stat.dev||opened.ino!==stat.ino||opened.size!==stat.size)throw snapshotError('SNAPSHOT_CHANGED','Recovery snapshot changed while opening a file.');
+              contents=Buffer.alloc(stat.size+1);const count=fs.readSync(fd,contents,0,contents.length,0);contents=contents.subarray(0,count);
+              const after=fs.fstatSync(fd);if(count!==stat.size||after.size!==stat.size||after.mtimeMs!==stat.mtimeMs||after.ctimeMs!==stat.ctimeMs)throw snapshotError('SNAPSHOT_CHANGED','Recovery snapshot changed during read.');
+            }finally{fs.closeSync(fd);}
+            files.push({path:relative,contents,mode:stat.mode&0o777,size:contents.length,sha256:digest(contents)});
+          }
+        }
+        walk(current.root,'',0);state();return files;
+      };
+      const first=scan(),second=scan(),fingerprint=files=>digest(JSON.stringify(files.map(({contents,...entry})=>entry)));
+      if(fingerprint(first)!==fingerprint(second))throw snapshotError('SNAPSHOT_CHANGED','Workspace changed during recovery snapshot.');
+      return {leaseId:current.id,files:first,complete:true};
+    },
+    grant(root, write, terminal = false, workspaceId = 'default', {duration='session'} = {}) {
+      // Accept legacy one-hour requests for wire compatibility, but never start a timer.
+      if(!['1h','session'].includes(duration))throw new Error('Invalid folder grant mode.');
       if (typeof root !== 'string' || !path.isAbsolute(root) || (process.platform === 'win32' && !/^[a-z]:[\\/]/i.test(root))) throw new Error('Enter an existing local absolute folder path.');
       const canonical = fs.realpathSync.native(root);
       const stat = fs.lstatSync(canonical);
-      if (!stat.isDirectory() || canonical === path.parse(canonical).root ||
+      if (!stat.isDirectory() || protectedPath(canonical) || canonical === path.parse(canonical).root ||
           canonical.toLowerCase() === fs.realpathSync.native(homedir()).toLowerCase() ||
           canonical.split(path.sep).some(part => excluded.test(part))) throw new Error('Choose a dedicated project folder, not a home, drive root, or sensitive directory.');
       if (typeof workspaceId !== 'string' || !/^(default|project-[0-9a-f-]{36})$/.test(workspaceId)) throw new Error('Invalid project ID for coding grant.');
       this.revoke();
-      grant = { workspaceId, root: canonical, write: write === true, terminal: terminal === true && process.platform === 'win32', duration,expiresAt: duration==='session'?null:clock() + ttlMs, id: randomUUID(), dev: stat.dev, ino: stat.ino, controller: new AbortController() };
-      if(duration!=='session'){expiry = setTimeout(revokeGrant, ttlMs);expiry.unref();}
+      grant = { workspaceId, root: canonical, write: write === true, terminal: terminal === true && process.platform === 'win32', duration:'session',expiresAt:null, id: randomUUID(), dev: stat.dev, ino: stat.ino, controller: new AbortController() };
       return this.status();
     },
     revoke:revokeGrant,
@@ -217,9 +268,8 @@ export function createCodingWorkspace({ image = process.env.LANGVISION_CODING_IM
       return { root: current.root, workspaceId: current.workspaceId, id: current.id, signal: current.controller.signal };
     },
     status() {
-      if(grant&&grant.expiresAt!==null&&clock()>=grant.expiresAt)revokeGrant();
       if (!grant) return { granted: false };
-      try { state(); } catch(error) { return {granted:false,reason:error.code==='FOLDER_ROOT_CHANGED'?'invalid-root':'expired'}; }
+      try { state(); } catch(error) { return {granted:false,reason:error.code==='FOLDER_ROOT_CHANGED'?'invalid-root':'revoked'}; }
       return { granted: true, workspaceId: grant.workspaceId, root: grant.root, write: grant.write, terminal: grant.terminal,duration:grant.duration, expiresAt: grant.expiresAt };
     }
   };
@@ -256,7 +306,7 @@ export async function runContainer({ shell, command, files, image, signal, timeo
       cleanupTimer = setTimeout(() => { cleanup.kill(); child.kill(); }, 4000);
     }
     const abort = () => stop('Command canceled.');
-    const timer = setTimeout(() => stop('Command timed out.'), timeoutMs);
+    const timer = timeoutMs===-1?undefined:setTimeout(() => stop('Command timed out.'), timeoutMs);
     signal?.addEventListener('abort', abort, { once: true });
     if (signal?.aborted) abort();
     function clear() { clearTimeout(timer); signal?.removeEventListener('abort', abort); }

@@ -79,12 +79,12 @@ export async function interpretCodeMode(source, { call, search, describe, action
   if (typeof call !== 'function') throw new Error('Code Mode requires an authorized tool dispatcher.');
   const cap = { ...CODE_MODE_LIMITS, ...limits };
   const tree = parseCodeMode(source), started = Date.now();
-  let steps = 0, callCount = 0, iterations = 0, logBytes = 0;
+  let steps = 0, callCount = 0, iterations = 0, logBytes = 0,hostWaitMs=0;
   const calls = [];
   function tick(depth) {
     if (++steps > cap.operationSteps || depth > cap.depth) throw fail('CODE_BUDGET', 'Code Mode instruction or depth budget exceeded.');
     if (signal?.aborted) throw signal.reason ?? fail('CODE_ABORTED', 'Execution canceled.');
-    if (Date.now() - started > cap.timeoutMs) throw fail('CODE_TIMEOUT', 'Code Mode execution exceeded its deadline.');
+    if (Date.now() - started - hostWaitMs > cap.timeoutMs) throw fail('CODE_TIMEOUT', 'Code Mode execution exceeded its active interpreter deadline.');
   }
   const memberKey = async (node, env, depth) => node.computed ? await expression(node.property, env, depth + 1) : node.property.name;
   const shortCircuit=Symbol('optional-chain');
@@ -175,7 +175,8 @@ export async function interpretCodeMode(source, { call, search, describe, action
         if (typeof name !== 'string' || !args || Array.isArray(args) || typeof args !== 'object') throw fail('CODE_CALL', 'tools.call requires a tool name and JSON object arguments.');
         const cleanArgs = boundedJson(args, 32768);
         guardPayloadKeys(cleanArgs);
-        const result = await call(name, cleanArgs, { ordinal: callCount, signal });
+        const waitingSince=Date.now();let result;
+        try{result=await call(name, cleanArgs, { ordinal: callCount, signal });}finally{hostWaitMs+=Math.max(0,Date.now()-waitingSince);}
         const safeResult = boundedJson(result, 262144);
         calls.push({ name, ordinal: callCount, success: safeResult?.success !== false });
         return safeResult;
@@ -191,9 +192,12 @@ export async function interpretCodeMode(source, { call, search, describe, action
     if (base.type === 'Identifier' && base.name === 'console' && key === 'log') {
       const values = await Promise.all(node.arguments.map(a => expression(a,env,depth+1)));
       const line = values.map(value => typeof value === 'string' ? value : JSON.stringify(value)).join(' ');
-      logBytes += Buffer.byteLength(line);
-      if (logBytes > 4096) throw fail('CODE_RESULT_LIMIT', 'Console log budget exceeded.');
-      onLog(line.slice(0, 1024)); return undefined;
+      // Diagnostic logging must not abort host work or discard its receipts.
+      // Bound retained UI text rather than imposing an execution failure.
+      const previousBytes=logBytes;logBytes += Buffer.byteLength(line);
+      if(previousBytes<4096)onLog(Buffer.from(line).subarray(0,Math.min(1024,4096-previousBytes)).toString('utf8'));
+      if(previousBytes<=4096&&logBytes>4096)onLog('[Additional console output omitted from the preview; execution continues. Return selected results for evidence.]');
+      return undefined;
     }
     if (base.type === 'Identifier' && ['JSON','Object','Array','Math'].includes(base.name)) {
       const args = await Promise.all(node.arguments.map(a=>expression(a,env,depth+1)));

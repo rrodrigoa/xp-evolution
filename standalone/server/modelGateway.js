@@ -82,7 +82,7 @@ export async function localModelGateway(resource, options = {}, {managedModel}={
         })) } : {}),
       })),
       ...(tools?.length ? { tools: tools.map(tool => ({ ...tool, function: { ...tool.function, name: nameFor(tool.function.name) } })) } : {}),
-      ...(connection?.provider==='llamacpp'&&tools?.length?{tool_choice:'required',thinking_budget_tokens:1024}:{}),
+      ...(connection?.provider==='llamacpp'&&tools?.length?{tool_choice:'required',...(tuning?.num_predict===-1?{}:{thinking_budget_tokens:1024})}:{}),
       ...(format ? { response_format: { type: 'json_object' } } : {}),
       ...inklingSampling(connection,model),
       ...(connection.sendSampling!==false&&Number.isSafeInteger(tuning?.seed) ? { seed: tuning.seed } : {}),

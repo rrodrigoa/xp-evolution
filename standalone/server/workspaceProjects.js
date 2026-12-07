@@ -43,6 +43,7 @@ export function createProjectStore({ filename }) {
     const temporary = `${filename}.${process.pid}.${randomUUID()}.tmp`;
     try {
       fs.writeFileSync(temporary, JSON.stringify({ version: 1, projects }, null, 2) + '\n', { mode: 0o600, flag: 'wx' });
+      const fd=fs.openSync(temporary,'r+');try{fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
       fs.renameSync(temporary, filename);
     } finally { try { fs.unlinkSync(temporary); } catch {} }
   };
@@ -89,6 +90,15 @@ export function createProjectStore({ filename }) {
     renameFolder(id,folderId,body={}) {
       return mutate(()=>{const project=get(id),folder=project.folders.find(f=>f.id===folderId);if(!folder)reject('Folder not found.',404);folder.name=safeName(body.name);project.updatedAt=now();return structuredClone(project);});
     },
+    authorizeFolder(id,folderId,capabilities){
+      return mutate(()=>{
+        const folder=get(id).folders.find(value=>value.id===folderId);if(!folder)reject('Folder not found.',404);
+        if(capabilities===null){delete folder.authorization;return true;}
+        const canonical=validDirectory(folder.path),identity=fs.statSync(canonical,{bigint:true});
+        folder.authorization={version:1,workspaceId:id,folderId,canonical,dev:String(identity.dev),ino:String(identity.ino),read:true,write:capabilities.write===true,terminal:capabilities.terminal===true,grantedAt:now()};
+        return structuredClone(folder.authorization);
+      });
+    },
     removeFolder(id, folderId) {
       return mutate(() => {
         const project = get(id);
@@ -118,8 +128,26 @@ export function createProjectStore({ filename }) {
   };
 }
 
+export function rehydrateProjectGrants(store,coding,{terminalAvailable=false}={}){
+  const restored=[],invalidated=[];
+  for(const project of store.list())for(const folder of project.folders){
+    const trust=folder.authorization;if(!trust)continue;
+    try{
+      const canonical=validDirectory(folder.path),identity=fs.statSync(canonical,{bigint:true});
+      if(trust.version!==1||trust.workspaceId!==project.id||trust.folderId!==folder.id||trust.read!==true||typeof trust.write!=='boolean'||typeof trust.terminal!=='boolean'||trust.canonical!==canonical||trust.dev!==String(identity.dev)||trust.ino!==String(identity.ino))throw new Error('Authorized root identity changed.');
+      coding.grant(canonical,trust.write,trust.terminal&&terminalAvailable,project.id,folder.id);restored.push({workspaceId:project.id,folderId:folder.id});
+    }catch(error){coding.revoke(folder.id,'invalid-root');store.authorizeFolder(project.id,folder.id,null);invalidated.push({workspaceId:project.id,folderId:folder.id,reason:error.message});}
+  }
+  return {restored,invalidated};
+}
 export function createProjectRouter({ store, coding, terminalAvailable = false, memory = null, onDelete = null }) {
   const router = Router();
+  const grantFolder=(project,folder,body)=>{
+    const grant=coding.grant(folder.path,body?.write===true,body?.terminal===true&&terminalAvailable,project.id,folder.id);
+    try{store.authorizeFolder(project.id,folder.id,{write:grant.write,terminal:grant.terminal});store.markActive(project.id,folder.id);}
+    catch(error){coding.revoke(folder.id,'persistence-failed');throw error;}
+    return {project:store.get(project.id),grant:coding.status(project.id)};
+  };
   const handler = fn => (req, res) => {
     try { const value = fn(req); res.json(value); }
     catch (error) { res.status(error.status ?? 422).json({ error: error.message }); }
@@ -130,8 +158,8 @@ export function createProjectRouter({ store, coding, terminalAvailable = false, 
   router.put('/:id', handler(req => store.rename(req.params.id, req.body)));
   router.delete('/:id', handler(req => {
     const project = store.get(req.params.id);
-    if (coding.status().workspaceId === project.id) coding.revoke();
     const deleted = store.remove(req.params.id);
+    coding.revokeProject(project.id,'project-deleted');
     memory?.forgetProject(req.params.id);
     onDelete?.(req.params.id);
     return deleted;
@@ -142,41 +170,31 @@ export function createProjectRouter({ store, coding, terminalAvailable = false, 
     const project = store.get(req.params.id);
     const folder = project.folders.find(item => item.id === req.params.folderId);
     if (!folder) reject('Folder not found.', 404);
-    const grant = coding.status();
-    if (grant.granted && grant.workspaceId === project.id && (grant.root === folder.path || grant.roots?.some(r=>r.folderId===folder.id))) coding.revoke(folder.id);
-    return store.removeFolder(req.params.id, req.params.folderId);
+    const updated=store.removeFolder(req.params.id, req.params.folderId);
+    coding.revoke(folder.id,'folder-removed');return updated;
   }));
   router.post('/:id/folders/:folderId/activate', handler(req => {
     const project = store.get(req.params.id);
     const folder = project.folders.find(item => item.id === req.params.folderId);
     if (!folder) reject('Folder not found.', 404);
-    // Explicit requested grant; the coding workspace remains a single active root.
-    // This is NOT permission to mount all folders into the agent simultaneously.
-    const write = req.body?.write === true;
-    const terminal = req.body?.terminal === true && terminalAvailable;
-    coding.revoke();
-    coding.grant(folder.path, write, terminal, project.id,folder.id,{duration:req.body?.duration});
-    store.clearActive();
-    return { project: store.markActive(project.id, folder.id), grant: coding.status() };
+    return grantFolder(project,folder,req.body);
   }));
   router.post('/:id/folders/:folderId/grant', handler(req=>{
     const project=store.get(req.params.id),folder=project.folders.find(f=>f.id===req.params.folderId);
     if(!folder)reject('Folder not found.',404);
-    const grant=coding.grant(folder.path,req.body?.write===true,req.body?.terminal===true&&terminalAvailable,project.id,folder.id,{duration:req.body?.duration});
-    return {project:store.markActive(project.id,folder.id),grant};
+    return grantFolder(project,folder,req.body);
   }));
   router.post('/:id/folders/:folderId/revoke',handler(req=>{
     const project=store.get(req.params.id),folder=project.folders.find(f=>f.id===req.params.folderId);
     if(!folder)reject('Folder not found.',404);
-    const grant=coding.status();
-    if(grant.workspaceId===project.id&&(grant.root===folder.path||grant.roots?.some(r=>r.folderId===folder.id)))coding.revoke(folder.id);
-    return {revoked:true,grant:coding.status()};
+    try{store.authorizeFolder(project.id,folder.id,null);}finally{coding.revoke(folder.id);}
+    return {revoked:true,grant:coding.status(project.id)};
   }));
   router.post('/active/revoke', handler(req => {
     const workspaceId=req.body?.workspaceId;
-    if(workspaceId!==undefined){if(typeof workspaceId!=='string'||!/^(default|project-[0-9a-f-]{36})$/.test(workspaceId))reject('Valid previous project ID required.');coding.revokeProject(workspaceId);store.clearActive(workspaceId);}
-    else{coding.revoke();store.clearActive();}
-    return {revoked:true,workspaceId:workspaceId??null};
+    if(workspaceId!==undefined&&(typeof workspaceId!=='string'||!/^(default|project-[0-9a-f-]{36})$/.test(workspaceId)))reject('Valid previous project ID required.');
+    // Retired navigation endpoint: switching a tab never withdraws consent.
+    return {revoked:false,workspaceId:workspaceId??null,deprecated:true};
   }));
   return router;
 }

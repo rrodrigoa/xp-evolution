@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "acceptanceIds": [
+    "M2-02",
+    "M2-03"
+  ],
+  "tests": 7,
+  "failed": 0,
+  "skipped": 0,
+  "at": "2026-12-01T17:20:42.203Z",
+  "platform": "win32",
+  "node": "v24.14.1",
+  "modelWire": "declared protocol fixture, no live LLM claim",
+  "runtime": "actual AssistantLangGraphRuntime, native SQLite and Docker oracle",
+  "sourceHashes": {
+    "nativeProtectedIntegration.test.js": "87920874407f20fb884e9cf158930535297a891b8bd53c6b6fb5b4beceecb681",
+    "protectedPythonProbe.test.js": "146378d7253e3e87dce5eaef22c36f0e575159d37e545cd4775c2dc27f45f84d",
+    "protectedVerificationService.js": "bf59e88bed3c8ce7e3a776f170ed59ca091bdb8ab88ae38e7cc58d53069490b1",
+    "protectedTetrisOracle.js": "dafafe15d7f33f734c656db53708bf8c424669b32eb925e5b1e613b1a1e279ff",
+    "protectedPythonProbe.js": "cc0c306bfb20ace4355a05b112445c11ad2ff42440d0fdda8dbcaf5b9724ef4f",
+    "protectedPythonProbe.py": "f751c32b7d30cdb43e3dc5652e47c1f1e8e2398799ac874c1f981a5dea88a67c"
+  }
+}

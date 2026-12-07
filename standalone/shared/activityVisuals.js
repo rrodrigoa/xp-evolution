@@ -49,7 +49,7 @@ export function toolVisual(call = {}) {
 export function thinkingLines(value, maxLines = 80) {
   if (typeof value !== 'string') return [];
   const lines = value.replace(/\r\n?/g,'\n').split('\n').map(x => x.trimEnd()).filter(Boolean);
-  const visible = lines.slice(0,maxLines).map((text,i)=>({index:i+1,text:text.slice(0,500)}));
+  const visible = lines.slice(0,maxLines).map((text,i)=>({index:i+1,text}));
   return lines.length > maxLines ? [...visible,{index:maxLines+1,text:`… ${lines.length-maxLines} more lines; inspect the original model trace in Historia.`}] : visible;
 }
 export function groupGitFlow(actions=[]) {

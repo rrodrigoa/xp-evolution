@@ -1,6 +1,7 @@
 import { Annotation, StateGraph, START, END, interrupt } from '@langchain/langgraph';
 import { randomUUID } from 'node:crypto';
 import { executeNativePrimitive, nativeHumanResult } from './primitiveNativeExecution.js';
+import {effectiveExecutionLimit,executionRecursionLimit} from '../shared/agentExecutionLimits.js';
 import { validateAgentSchema } from '../shared/agentJsonSchema.js';
 import { executePrimitiveData, primitiveActions, primitiveWorkflows, readPrimitivePath, resolvePrimitiveBinding, validatePrimitiveAgent } from '../shared/primitiveAgentModel.js';
 
@@ -25,7 +26,8 @@ export function compilePrimitiveAgent(definition, adapters, { checkpointer, work
       config.signal?.throwIfAborted();
       const steps = (state.steps ?? 0) + 1;
       const execute = async () => {
-        if (steps > workflow.maxSteps) throw new Error(`Workflow '${workflow.name}' exceeded its saved ${workflow.maxSteps}-step budget at '${node.label}'.`);
+        const stepLimit=effectiveExecutionLimit(workflow.maxSteps,state.identity,config);
+        if (stepLimit!==-1&&steps > stepLimit) throw new Error(`Workflow '${workflow.name}' exceeded its saved ${stepLimit}-step budget at '${node.label}'.`);
         let input, result, route, native = state.native;
         try {
           const session = node.handler === 'llm' && node.operationVersion === 2 ? state.native?.sessions?.[node.id] : null;
@@ -68,7 +70,7 @@ export function compilePrimitiveAgent(definition, adapters, { checkpointer, work
             }
           } else if (node.handler === 'workflow') {
             const child = compilePrimitiveAgent(definition, adapters, { workflowId: s.workflowRef, depth: depth + 1 });
-            const output = await child.invoke({ entry: input, variables: {}, steps: 0, identity: state.identity, invocationId: `${state.invocationId}/${node.id}/${steps}` }, { ...config, recursionLimit: definition[s.workflowRef].maxSteps + 5 });
+            const output = await child.invoke({ entry: input, variables: {}, steps: 0, identity: state.identity, invocationId: `${state.invocationId}/${node.id}/${steps}` }, { ...config, recursionLimit: executionRecursionLimit(definition[s.workflowRef],state.identity,config) });
             result = output.result;
             if (s.returnEvidence) {
               const observations = output.native?.observations ?? [];
@@ -134,5 +136,6 @@ export function compilePrimitiveAgent(definition, adapters, { checkpointer, work
     else graph.addConditionalEdges(runtimeId(node.id), state => state.route, Object.fromEntries(workflow.edges.filter(edge => edge.source === node.id).map(edge => [edge.id, runtimeId(edge.target)])));
   }
   graph.addEdge(START, runtimeId(workflow.nodes.find(node => node.handler === 'start').id));
-  return graph.compile({ ...(checkpointer ? { checkpointer } : {}) });
+  const compiled=graph.compile({ ...(checkpointer ? { checkpointer } : {}) });
+  return workflow.maxSteps===-1?compiled.withConfig({recursionLimit:Number.MAX_SAFE_INTEGER}):compiled;
 }

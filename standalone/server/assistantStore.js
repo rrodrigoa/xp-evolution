@@ -374,9 +374,9 @@ export function saveAiProfile(profile) {
     profile.displayName || "Local Ollama",
     profile.baseUrl,
     profile.model,
-    modelTimeoutMs(profile),
+    modelTimeoutMs(profile,{...process.env,LANGVISION_AGENT_EXECUTION_LIMITS:'saved'}),
     profile.maxConcurrency ?? 1,
-    profile.numCtx ?? 32768,
+    profile.numCtx ?? 1048576,
     profile.temperature ?? (connection.provider==='llamacpp'&&profile.model==='inkling-2-mini'?1:0),
     profile.seed ?? 42,
     profile.think ? 1 : 0,
@@ -1229,10 +1229,10 @@ export function provisionLocalCodingAgent(env = process.env, { terminal = false 
     const baseUrl = 'http://127.0.0.1:18781/v1';
     if (!seeded) {
       saveAiProfile({ id: 'langvision-default-plan', displayName: 'Default', baseUrl,
-        model: 'inkling-2-mini', provider: 'llamacpp', numCtx: 32768,temperature:1, thinkingMode: env.LANGVISION_PLANNER_THINKING || 'off' });
+        model: 'inkling-2-mini', provider: 'llamacpp', numCtx: 1048576,temperature:1, thinkingMode: env.LANGVISION_PLANNER_THINKING || 'off' });
       saveAiProfile({
         id: 'langvision-default-code', displayName: 'Coding', baseUrl,
-        model: 'inkling-2-mini', provider: 'llamacpp', numCtx: 32768,temperature:1,
+        model: 'inkling-2-mini', provider: 'llamacpp', numCtx: 1048576,temperature:1,
       });
       db.prepare("INSERT INTO ai_system_agents VALUES ('xp-inkling-profiles-v4',?)").run(workflowId);
     }

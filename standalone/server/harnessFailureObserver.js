@@ -2,6 +2,7 @@ import {createExecutionIntelligenceStore} from './executionIntelligenceStore.js'
 import {createHarnessCandidateStore} from './harnessCandidateStore.js';
 import {classifyFailure,investigateFailure} from './harnessLearner.js';
 import {digestJson} from './deterministicHarness.js';
+import {modelTimeoutMs,requestSignal} from './assistantDeadlines.js';
 /** Integration adapter: observes real execution metadata, uses fixed model only if explicitly opted in.
  * No raw source/log payloads in evidence; candidate definitions stay in private workspace DB. */
 export function createHarnessFailureObserver({db,validate,infer,enabled=()=>false}){
@@ -17,13 +18,14 @@ export function createHarnessFailureObserver({db,validate,infer,enabled=()=>fals
       if(existing.record.outcome!==outcome||existing.record.toolName!==toolName)throw new Error('Conflicting tool outcome for immutable receipt');
       return existing;
     }
-    return ledger.record('ExecutionEvent',{eventId,runId,kind:'tool-outcome',timestamp:new Date().toISOString(),outcome,errorCode,
+    const inherited=db.prepare("SELECT 1 FROM sqlite_master WHERE name='lv_recovery_inherited_receipts'").get()?db.prepare('SELECT source_execution_id sourceExecutionId,source_checkpoint_id sourceCheckpointId FROM lv_recovery_inherited_receipts WHERE workspace_id=? AND execution_id=? AND request_id=?').get(workspaceId,runId,requestId):null;
+    return ledger.record('ExecutionEvent',{eventId,runId,kind:'tool-outcome',timestamp:new Date().toISOString(),outcome,errorCode,...(inherited?{origin:'inherited-checkpoint',...inherited}:{origin:'current-execution'}),
       nodeId,toolName,sourceReceipt:requestId,sourceSpan},identity(workspaceId));
   }
-  function recordRun({workspaceId,runId,workflow,profile,skillPins=[],budget=null,modelArtifact=null,sourceManifest=null,toolManifest=[],workspaceManifest=null,startedAt=new Date().toISOString(),manifestStatus='captured-at-start'}){
+  function recordRun({workspaceId,runId,workflow,profile,skillPins=[],budget=null,modelArtifact=null,sourceManifest=null,toolManifest=[],workspaceManifest=null,startedAt=new Date().toISOString(),manifestStatus='captured-at-start',recovery=null}){
     if(ledger.get(workspaceId,'ExecutionRun',runId))return;
     ledger.record('ExecutionRun',{runId,taskId:runId,graphHash:digestJson(workflow.definition),workflowId:workflow.id??null,graphVersion:workflow.version??null,modelHash:modelArtifact?.sha256??null,modelArtifact,model:profile?.model??null,
-      inferenceSettings:{provider:profile?.provider??null,numCtx:profile?.numCtx??null,temperature:profile?.sendSampling===false?null:profile?.temperature??null,seed:!profile||profile.sendSampling===false?null:profile.seed??42},runtimeVersion:process.version,sourceManifest,toolManifest,workspaceSnapshot:workspaceManifest?.available?digestJson(workspaceManifest):null,workspaceManifest,startedAt,manifestStatus,status:startedAt?'started':'unknown-start',budget,skillPins:skillPins.map(s=>({id:s.id,revision:s.revision,hash:s.hash}))},identity(workspaceId));
+      inferenceSettings:{provider:profile?.provider??null,numCtx:profile?.numCtx??null,temperature:profile?.sendSampling===false?null:profile?.temperature??null,seed:!profile||profile.sendSampling===false?null:profile.seed??42},runtimeVersion:process.version,sourceManifest,toolManifest,workspaceSnapshot:workspaceManifest?.available?digestJson(workspaceManifest):null,workspaceManifest,startedAt,manifestStatus,status:startedAt?'started':'unknown-start',budget,recovery,skillPins:skillPins.map(s=>({id:s.id,revision:s.revision,hash:s.hash}))},identity(workspaceId));
   }
   function recordResume({workspaceId,runId,workflow,clarificationId,response}){
     if(!ledger.get(workspaceId,'ExecutionRun',runId))recordRun({workspaceId,runId,workflow,profile:null,startedAt:null,manifestStatus:'reconstructed-from-resume-only'});
@@ -74,7 +76,7 @@ export function createHarnessFailureObserver({db,validate,infer,enabled=()=>fals
     const allowedSkillIds=(base.resources?.skills??[]).map(s=>s.id).filter(id=>!id.startsWith('builtin.'));
     const allowedTopologyEdges=(base.edges??[]).filter(e=>(!e.kind||e.kind==='success')&&[e.source,e.target].every(id=>base.nodes?.some(n=>n.id===id&&n.handler==='llm'&&n.operationVersion===2))).map(e=>e.id);
     const controller=new AbortController();if(!learners.has(workspaceId))learners.set(workspaceId,new Set());learners.get(workspaceId).add(controller);
-    const learnerSignal=AbortSignal.any([controller.signal,AbortSignal.timeout(60000),...(signal?[signal]:[])]);
+    const learnerSignal=requestSignal(modelTimeoutMs({...profile,timeoutMs:profile.timeoutMs??60000}),signal?AbortSignal.any([controller.signal,signal]):controller.signal);
     try{const result=await investigateFailure({caseId,observations:bounded,base,allowedSkillIds,allowedTopologyEdges,signal:learnerSignal,validate,
       infer:(request,opts)=>infer(request,{...opts,profile,identity:{workspaceId,executionId:runId}}),
       recordDiagnosis:d=>ledger.record('Diagnosis',{diagnosisId:d.diagnosisId,caseId,runId,author:'langvision-learner',taxonomy:classification.taxonomy,hypotheses:d.hypotheses,evidenceRefs:d.evidenceRefs,counterEvidenceRefs:d.counterEvidenceRefs,revision:1,status:'proposed',rationale:d.rationale,deterministicCheck:d.deterministicCheck},{workspaceId,author:'langvision-learner'}),

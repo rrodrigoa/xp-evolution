@@ -8,7 +8,10 @@ const shape=cells=>{const top=Math.min(...cells.map(c=>c[0])),left=Math.min(...c
 const sorted=cells=>cells.map(c=>[...c]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
 const filled=grid=>grid.flatMap((row,r)=>row.flatMap((value,c)=>value?[[r,c]]:[]));
 const strip=text=>text.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,'');
-export async function protectedTetrisOracle(files,{signal}={}){
+const oracleHash=createHash('sha256').update(await fs.readFile(new URL(import.meta.url))).digest('hex');
+export const TETRIS_SLICES=Object.freeze(['full','geometry','board','game','render','cli']);
+export async function protectedTetrisOracle(files,{signal,slice='full'}={}){
+ if(!TETRIS_SLICES.includes(slice))throw new Error('Unknown protected Tetris slice');
  const probe=await createProtectedPythonProbe({files,signal}),outcomes=[];let assertions=0;
  const eq=(actual,expected,message)=>{assertions++;assert.deepEqual(actual,expected,message);};
  const ok=(value,message)=>{assertions++;assert.ok(value,message);};
@@ -20,7 +23,7 @@ export async function protectedTetrisOracle(files,{signal}={}){
  const modcall=(name,method,args=[])=>rpc({op:'call',module:module(name),path:[method],args});
  const game=()=>make('game.Game','g',[],{seed:42});
  const state=()=>rpc({op:'batch',commands:[['board','grid'],['current','name'],['current','row'],['current','col'],['current','rotation'],['next_piece'],['score'],['level'],['lines_cleared']].map(path=>({op:'get',ref:'g',path}))});
- async function check(id,fn){const before=assertions;try{await rpc({op:'reset'});await fn();ok(assertions>before,'Nonzero actual host assertions required');outcomes.push({id,status:'passed',assertions:assertions-before});}catch(error){outcomes.push({id,status:'failed',assertions:assertions-before,error:String(error.message).slice(0,1200)});}}
+ async function check(id,fn){if(slice!=='full'&&!id.startsWith(slice+'.'))return;const before=assertions;try{await rpc({op:'reset'});await fn();ok(assertions>before,'Nonzero actual host assertions required');outcomes.push({id,status:'passed',assertions:assertions-before});}catch(error){outcomes.push({id,status:'failed',assertions:assertions-before,error:String(error.message).slice(0,1200)});}}
  try{
   await check('geometry.exact-seven',async()=>eq((await modcall('pieces','all_pieces')).sort(),[...'IOTJLSZ'].sort()));
   await check('geometry.four-distinct',async()=>{for(const name of 'IOTJLSZ')for(let rotation=0;rotation<4;rotation++){await make('pieces.Piece','p'+name+rotation,[name],{rotation});const cells=await get('p'+name+rotation,'cells');eq(new Set(cells.map(JSON.stringify)).size,4);}});
@@ -67,6 +70,7 @@ export async function protectedTetrisOracle(files,{signal}={}){
   await check('cli.terminal-fit',async()=>{await make('render.Renderer','r',[false]);for(const[paused,over]of [[false,false],[true,false],[false,true]]){const id='g'+paused+over;await make('game.Game',id,[],{seed:42});await set(id,'paused',paused);await set(id,'game_over',over);const result=await rpc({op:'capture',module:module('cli'),path:['_draw'],args:[ref(id),ref('r')]});const rows=strip(result.stdout).split(/\r?\n/);if(rows.at(-1)==='')rows.pop();ok(rows.length>=22&&rows.length<=30);ok(rows.every(row=>[...row].length<=80));}});
   await check('cli.resume-clock',async()=>{await game();await make('render.Renderer','r',[false]);const row=await get('g','current.row');const result=await rpc({op:'cli_loop',game:'g',renderer:'r',events:[{key:'p',time:0.1},{key:null,time:20},{key:'p',time:20.1},{key:null,time:20.11},{key:'q',time:20.12}]});eq(result.raised,null);eq(await get('g','current.row'),row);});
  }finally{await probe.dispose();}
- assert.equal(outcomes.length,40,'The protected suite must retain all forty named cases');
- return {version:1,passed:outcomes.every(o=>o.status==='passed'),assertions,outcomes,oracleHash:createHash('sha256').update(await fs.readFile(new URL(import.meta.url))).digest('hex'),subject:probe.metadata,providerClaimsUsed:false};
+ if(slice==='full')assert.equal(outcomes.length,40,'The protected suite must retain all forty named cases');
+ assert.ok(outcomes.length>0,'A protected slice must execute independent cases');
+ return {version:1,slice,passed:outcomes.every(o=>o.status==='passed'),assertions,outcomes,oracleHash,subject:probe.metadata,providerClaimsUsed:false};
 }

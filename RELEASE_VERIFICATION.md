@@ -1,6 +1,12 @@
 # Release verification — xp-evolution — 24 November 2026
 
 Status: runnable V10 integration candidate. **Release acceptance is incomplete.**
+Recovery work against `9a995d3` is in progress on 1 December 2026. Current results
+and remaining mandatory gates are in [RECOVERY_ACCEPTANCE_MATRIX.md](docs/RECOVERY_ACCEPTANCE_MATRIX.md).
+Latest native-enabled recovery regression: **475 cases, 448 passed, 0 failed,
+3 skipped, 24 TODO**. The operator-requested unlimited execution policy (`-1`)
+and a real captured source-projection repair are verified; autonomous Tetris
+acceptance is still running and is not claimed as passed.
 Read REMAINING_GAPS.md before deployment or any production-ready claim.
 
 V2 work is in progress on 26 November 2026. The V10 results below are historical;

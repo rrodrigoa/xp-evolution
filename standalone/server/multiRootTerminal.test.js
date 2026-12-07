@@ -9,17 +9,18 @@ import {createMultiRootWorkspace} from './multiRootWorkspace.js';
 import {createWindowsTerminal} from './windowsTerminal.js';
 import {protectProjectToolCapabilities} from './projectGrantGuard.js';
 const project='project-11111111-1111-4111-8111-111111111111';
-test('expiry on the real workspace broker aborts outstanding leases without waiting for the timer',()=>{
+test('legacy wall-clock options never expire access; explicit revocation aborts outstanding work',()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'lease-expiry-'));let now=100;
  const coding=createMultiRootWorkspace({clock:()=>now,ttlMs:1000});
  try{
   coding.grant(root,true,true,project,'A');const grant=coding.terminalGrant();
   assert.equal(grant.signal.aborted,false);now=1100;
-  assert.equal(coding.status().granted,false);assert.equal(grant.signal.aborted,true);
-  assert.throws(()=>coding.authorization({folderId:'A'},{identity:{workspaceId:project}}),/grant.*expired/);
+  assert.equal(coding.status().granted,true);assert.equal(grant.signal.aborted,false);
+  coding.revoke('A');assert.equal(grant.signal.aborted,true);
+  assert.throws(()=>coding.authorization({folderId:'A'},{identity:{workspaceId:project}}),/grant absent/);
  }finally{coding.revoke();fs.rmSync(root,{recursive:true,force:true});}
 });
-test('real ConPTY sessions stop on per-root revoke, project replacement and host-observed expiry',{
+test('real ConPTY sessions survive elapsed time and unrelated project grants; explicit per-root revoke verifies cleanup',{
  skip:process.platform!=='win32'||process.env.LANGVISION_TEST_CONPTY!=='1',timeout:45000
 },async()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'multi-terminal-')),a=path.join(root,'A'),b=path.join(root,'B');fs.mkdirSync(a);fs.mkdirSync(b);
@@ -36,11 +37,12 @@ test('real ConPTY sessions stop on per-root revoke, project replacement and host
   for(const [folderId,session_id] of [['A',first.session_id],['B',second.session_id]])assert.equal((await call('wait_for',{folderId,session_id,source:'output',regex:'PS ',timeout_ms:15000})).matched,true);
   coding.revoke('A');await closed(first.session_id);
   assert.equal((await call('get_screen',{folderId:'B',session_id:second.session_id})).session_id,second.session_id);
-  now=60101;assert.equal(coding.status().granted,false);await closed(second.session_id);
+  now=60101;assert.equal(coding.status().granted,true);coding.revoke('B');await closed(second.session_id);
   coding.grant(a,true,true,project,'A');const third=await call('open',{folderId:'A',project_root:a,shell:'powershell'});
   assert.equal((await call('wait_for',{folderId:'A',session_id:third.session_id,source:'output',regex:'PS ',timeout_ms:15000})).matched,true);
-  coding.grant(b,true,true,'project-22222222-2222-4222-8222-222222222222','B');await closed(third.session_id);
-  assert.equal(coding.status().roots.length,1);
+  coding.grant(b,true,true,'project-22222222-2222-4222-8222-222222222222','B');
+  assert.equal((await call('get_screen',{folderId:'A',session_id:third.session_id})).session_id,third.session_id);
+  assert.equal(coding.status().roots.length,2);coding.revoke('A');await closed(third.session_id);
  }finally{coding.revoke();await terminal.shutdown();assert.ok(path.resolve(root).startsWith(path.resolve(os.tmpdir())+path.sep));await rm(root,{recursive:true,force:true,maxRetries:20,retryDelay:200});}
 });
 
@@ -67,7 +69,7 @@ test('real NTFS aliases, junction swaps and regrants invalidate approval fingerp
   const swappedSignal=coding.verificationSignal({folderId:'A'},context);
   fs.renameSync(a,original);fs.symlinkSync(b,a,'junction');
   const status=coding.status();assert.equal(status.roots.length,1);assert.equal(swappedSignal.aborted,true);
-  assert.equal(events.at(-1).reason,'invalid-root');assert.throws(()=>read.execute({folderId:'A',path:'secret.txt'},context),/changed or expired/);
+  assert.equal(events.at(-1).reason,'invalid-root');assert.throws(()=>read.execute({folderId:'A',path:'secret.txt'},context),/root changed/);
   assert.equal(read.execute({folderId:'B',path:'secret.txt'},context).contents,'sibling');assert.equal(fs.readFileSync(path.join(b,'secret.txt'),'utf8'),'sibling');
  }finally{
   coding.revoke();

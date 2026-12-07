@@ -40,8 +40,9 @@
 .lv-thinking-body {padding:8px 14px 12px;max-height:360px;overflow-y:auto;border-top:1px solid #3d3654;background:#1b1b29;}
 .lv-thinking-caution {font-size:11px;color:#aea4bb;margin:2px 0 8px}
 .lv-thinking-lines{counter-reset:none;padding:0;margin:0;list-style:none;display:flex;flex-direction:column;gap:6px;}
-.lv-thinking-lines li{display:grid;grid-template-columns:25px minmax(0,1fr);gap:8px;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#c1b8d7}
-.lv-thinking-lines li>span {color:#786f93;text-align:right;user-select:none}.lv-thinking-lines p{margin:0;overflow-wrap:anywhere}
+.lv-thinking-lines>li{display:grid;grid-template-columns:25px minmax(0,1fr);gap:8px;min-width:0;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#c1b8d7}
+.lv-thinking-lines>li>div{min-width:0}
+.lv-thinking-lines>li>span {color:#786f93;text-align:right;user-select:none}.lv-thinking-lines p{margin:0;overflow-wrap:anywhere}
 .lv-tool-group button:focus-visible,.lv-reasoning-trace>summary:focus-visible,.lv-review button:focus-visible{outline:2px solid var(--lv-ex-focus);outline-offset:2px}
 .lv-review.is-approval{border-left:3px solid var(--lv-tone-amber)}
 .lv-review-action>summary .lv-event-symbol {width:24px;height:24px;flex:none}
